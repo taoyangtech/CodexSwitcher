@@ -81,10 +81,12 @@ jobs:
       - name: Generate SHA256 checksums
         shell: pwsh
         run: |
-          Get-ChildItem Output -File | ForEach-Object {
-            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
-            "$h  $($_.Name)"
-          } | Out-File -Encoding ascii "Output/SHA256SUMS.txt"
+          $files = Get-ChildItem Output -File | Where-Object { $_.Name -ne "SHA256SUMS.txt" }
+          $lines = foreach ($f in $files) {
+            $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+            "$h  $($f.Name)"
+          }
+          $lines | Set-Content -Encoding ascii "Output/SHA256SUMS.txt"
           Get-Content "Output/SHA256SUMS.txt"
 
       - name: Upload build artifacts

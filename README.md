@@ -29,7 +29,7 @@
 
 ### 方式二：从源码运行（Python 3.11+）
 ```bash
-git clone https://github.com/<your-username>/CodexSwitcher.git
+git clone https://github.com/taoyangtech/CodexSwitcher.git
 cd CodexSwitcher
 pip install -r requirements.txt
 python app.py

@@ -8,7 +8,7 @@
 #define MyAppName "Codex Switcher"
 #define MyAppExeName "CodexSwitcher.exe"
 #define MyAppPublisher "Codex Switcher Contributors"
-#define MyAppURL "https://github.com/your-username/CodexSwitcher"
+#define MyAppURL "https://github.com/taoyangtech/CodexSwitcher"
 
 [Setup]
 AppId={{8C7E2B61-4F9A-4E18-9A43-90C6D5F42B71}

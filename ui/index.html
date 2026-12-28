@@ -1533,7 +1533,14 @@
     }
 
     function getFilteredModelPool() {
-      const pool = dedupe([formDefaultModel, ...formEnabledModels, ...formPoolModels, ...state.builtinModels]);
+      const p = getSelectedProfile();
+      const isOff = !p || p.mode === "official";
+      const basePool = isOff
+        ? [formDefaultModel, ...formEnabledModels, ...formPoolModels, ...state.builtinModels]
+        : (formPoolModels.length
+            ? [...formPoolModels, ...formEnabledModels, formDefaultModel]
+            : [formDefaultModel, ...formEnabledModels]);
+      const pool = dedupe(basePool);
       if (!formModelFilter) return pool;
       const terms = formModelFilter.toLowerCase().split(/\s+/).filter(Boolean);
       return pool.filter(slug => {
@@ -1604,9 +1611,7 @@
     }
 
     function selectAllChatModels() {
-      const pool = formModelFilter
-        ? getFilteredModelPool()
-        : dedupe([formDefaultModel, ...formPoolModels, ...state.builtinModels]);
+      const pool = getFilteredModelPool();
       const targets = formModelFilter
         ? pool
         : pool.filter(m => !/(image|embedding|whisper|tts|dall-e|moderation)/i.test(m));
@@ -1809,12 +1814,28 @@
       btn.disabled = true;
       btn.textContent = "拉取中...";
       try {
+        const p = getSelectedProfile();
+        const isOff = p && p.mode === "official";
         const payload = collectFormPayload();
         const res = await window.pywebview.api.fetch_profile_models(payload);
         if (res.ok) {
-          formPoolModels = dedupe([...res.models, ...formPoolModels]);
-          renderModelChips();
-          toast(`已拉取 ${res.count} 个可用模型，点击芯片即可多选勾选`, "success");
+          const fetched = dedupe(res.models || []);
+          const chats = dedupe(res.chat_models || fetched);
+          formPoolModels = fetched;
+          if (!isOff && fetched.length) {
+            // 中转站拉取后严格对齐到真实返回的模型，清掉原本不匹配的默认占位模型
+            const kept = formEnabledModels.filter(m => fetched.includes(m));
+            formEnabledModels = kept.length ? kept : (chats.length ? chats : fetched);
+            if (!fetched.includes(formDefaultModel)) {
+              formDefaultModel = formEnabledModels[0];
+            }
+            // 自动保存对齐后的模型列表
+            await window.pywebview.api.save_profile(collectFormPayload());
+            await refreshAll(true);
+          } else {
+            renderModelChips();
+          }
+          toast(`已拉取 ${res.count} 个模型`, "success");
         } else {
           toast(res.error || "拉取失败", "error");
         }

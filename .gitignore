@@ -1,0 +1,32 @@
+# 严禁提交的本地个人配置、凭据与备份（防泄密）
+profiles.json
+profiles.json.tmp
+accounts/
+catalogs/
+backups/
+.login_tmp/
+*.auth.json
+*.bak
+*.log
+*.lnk
+
+# Python 缓存与虚拟环境
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# PyInstaller 与 Inno Setup 构建产物
+dist/
+build/CodexSwitcher/
+Output/
+*.exe
+*.zip
+
+# 系统与编辑器文件
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

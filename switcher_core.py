@@ -258,22 +258,40 @@ def build_model_catalog_file(
     tmap = _load_template_models_map(codex_dir)
     fallback_tpl = tmap.get("gpt-6.3-astra") or (next(iter(tmap.values())) if tmap else None)
     if fallback_tpl is None:
-        # 极端兜底模板（理论上本机必存在 models_cache.json）
+        # 全新电脑尚无 models_cache.json 时的完整兼容兜底模板（含 Codex 内核全部必填字段）
         fallback_tpl = {
             "slug": "gpt-6.3-astra",
-            "display_name": "gpt-6.3-astra",
+            "display_name": "GPT-6.3-Astra",
             "description": "Custom configured model",
+            "base_instructions": "",
             "default_reasoning_level": "high",
             "supported_reasoning_levels": [
-                {"effort": "low", "description": "Fast responses"},
-                {"effort": "medium", "description": "Balanced"},
-                {"effort": "high", "description": "Deep reasoning"},
-                {"effort": "xhigh", "description": "Extra high reasoning"},
+                {"effort": "low", "description": "Fast responses with lighter reasoning"},
+                {"effort": "medium", "description": "Balances speed and reasoning depth"},
+                {"effort": "high", "description": "Greater reasoning depth for complex problems"},
+                {"effort": "xhigh", "description": "Extra high reasoning depth"},
             ],
-            "shell_type": "shell_command",
+            "shell_type": "unified_exec",
             "visibility": "list",
             "supported_in_api": True,
             "priority": 1,
+            "additional_speed_tiers": ["fast"],
+            "service_tiers": [
+                {"id": "priority", "name": "Fast", "description": "2x speed, increased usage"}
+            ],
+            "supports_reasoning_summaries": True,
+            "default_reasoning_summary": "none",
+            "support_verbosity": True,
+            "default_verbosity": "low",
+            "apply_patch_tool_type": "freeform",
+            "web_search_tool_type": "text_and_image",
+            "truncation_policy": {"mode": "tokens", "limit": 10000},
+            "supports_image_detail_original": True,
+            "context_window": 272000,
+            "effective_context_window_percent": 95,
+            "experimental_supported_tools": [],
+            "input_modalities": ["text", "image"],
+            "supports_parallel_tool_calls": True,
         }
 
     catalog_models: list[dict[str, Any]] = []
@@ -882,6 +900,12 @@ def inspect_current_state(
                     state["active_label"] = p.name
                     break
 
+    if not state["config_exists"] and not state["auth_exists"]:
+        state["active_label"] = "尚未初始化 Codex 配置"
+        state["effective_base_url"] = "请选择或添加一个账号 / 中转站后点击一键切换"
+        state["auth_mode"] = "未登录"
+        return state
+
     if state["active_label"] == "未识别":
         if state["model_provider"] == "openai" and not state["openai_base_url"]:
             state["active_label"] = "官方账号"
@@ -1196,7 +1220,34 @@ def probe_relay(
 
 
 def find_codex_executable() -> str | None:
-    """自动查找本机最新的 OpenAI Codex CLI 可执行文件路径。"""
+    """
+    自动查找本机最新的 OpenAI Codex CLI 可执行文件路径：
+    1. 优先通过普通权限 Get-AppxPackage 定位 Microsoft Store 商店版 Codex 桌面端内置 codex.exe；
+    2. 其次查找系统 PATH 中的 codex（如 npm 全局安装版）。
+    """
+    try:
+        out = subprocess.check_output(
+            [
+                "powershell",
+                "-NoProfile",
+                "-Command",
+                "(Get-AppxPackage OpenAI.Codex | Select-Object -First 1).InstallLocation",
+            ],
+            text=True,
+            timeout=6,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        ).strip()
+        if out:
+            candidate = Path(out) / "app" / "resources" / "codex.exe"
+            if candidate.exists():
+                return str(candidate)
+    except Exception:
+        pass
+
+    which_hit = shutil.which("codex")
+    if which_hit:
+        return which_hit
+
     store_hits = sorted(
         glob.glob(r"C:\Program Files\WindowsApps\OpenAI.Codex_*\app\resources\codex.exe"),
         reverse=True,
@@ -1204,7 +1255,7 @@ def find_codex_executable() -> str | None:
     for hit in store_hits:
         if Path(hit).exists():
             return hit
-    return shutil.which("codex")
+    return None
 
 
 def _extract_email_from_jwt(auth_obj: dict[str, Any]) -> str:
@@ -1299,6 +1350,23 @@ def register_official_auth_dict(
 
 def restart_codex_desktop(app_id: str = "OpenAI.Codex_2p2nqsd0c76g0!App") -> tuple[bool, str]:
     try:
+        pkg_check = subprocess.run(
+            [
+                "powershell",
+                "-NoProfile",
+                "-Command",
+                "(Get-AppxPackage OpenAI.Codex | Select-Object -First 1).PackageFamilyName",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=6,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        family = (pkg_check.stdout or "").strip()
+        if not family:
+            return False, "未检测到 Microsoft Store 版 Codex 桌面端；若使用 Codex CLI，重新打开终端即可生效。"
+
+        resolved_app_id = f"{family}!App"
         subprocess.run(
             [
                 "powershell",
@@ -1312,7 +1380,7 @@ def restart_codex_desktop(app_id: str = "OpenAI.Codex_2p2nqsd0c76g0!App") -> tup
         )
         time.sleep(0.8)
         subprocess.Popen(
-            ["explorer.exe", f"shell:AppsFolder\\{app_id}"],
+            ["explorer.exe", f"shell:AppsFolder\\{resolved_app_id}"],
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         return True, "已重启 Codex 桌面版，新配置即刻生效。"

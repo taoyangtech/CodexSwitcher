@@ -25,7 +25,10 @@
 - `CodexSwitcher-vX.X.X-win-x64-setup.exe`：标准 Windows x64 安装程序（支持自选目录、桌面快捷方式与干净卸载）。
 - `CodexSwitcher-vX.X.X-win-x64-portable.zip`：免安装绿色版，解压后双击 `CodexSwitcher.exe` 即可运行。
 
-> 用户配置与账号凭据保存在 `%APPDATA%\CodexSwitcher\`，卸载或升级版本不会丢失个人数据。
+> **安装提示**：
+> - 用户配置与账号凭据保存在 `%APPDATA%\CodexSwitcher\`，卸载或升级版本不会丢失个人数据。
+> - 因开源安装程序未购买商业代码签名证书，Windows 首次运行可能提示「Windows 已保护你的电脑」，点击 **更多信息 → 仍要运行** 即可。
+> - 运行需要 Windows 10/11 自带的 Microsoft Edge WebView2 运行时（极少数精简版老系统若缺失可从微软官网安装）。
 
 ### 方式二：从源码运行（Python 3.11+）
 ```bash

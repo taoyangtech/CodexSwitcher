@@ -356,6 +356,7 @@ class SwitcherApi:
         return {"ok": ok, "message": msg}
 
     def open_codex_dir(self) -> dict[str, Any]:
+        CODEX_DIR.mkdir(parents=True, exist_ok=True)
         os.startfile(str(CODEX_DIR))
         return {"ok": True}
 

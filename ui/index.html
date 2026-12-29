@@ -96,7 +96,18 @@
       box-shadow: 0 4px 16px rgba(56, 189, 248, 0.25);
     }
 
+    .brand-title-wrap { display: flex; align-items: center; gap: 7px; }
     .brand-title { font-size: 15.5px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
+    .version-badge {
+      font-size: 10.5px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #7dd3fc;
+    }
 
     /* 左侧双 Tab 切换栏 */
     .sidebar-tabs {
@@ -931,7 +942,10 @@
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
             </svg>
           </div>
-          <div class="brand-title">Codex Switcher</div>
+          <div class="brand-title-wrap">
+            <div class="brand-title">Codex Switcher</div>
+            <span class="version-badge" id="appVersionBadge">v1.1.1</span>
+          </div>
         </div>
         <button class="mini-action-btn" onclick="refreshAll()">刷新</button>
       </div>
@@ -1316,6 +1330,9 @@
     async function refreshAll(keepSelected = true) {
       await waitApiReady();
       const res = await window.pywebview.api.get_bootstrap();
+      if (res.version) {
+        document.getElementById("appVersionBadge").textContent = "v" + res.version;
+      }
       state.profiles = res.profiles || [];
       state.live = res.live || {};
       state.builtinModels = res.builtin_models || [];

@@ -31,6 +31,7 @@ import webview
 from switcher_core import (
     ACCOUNTS_DIR,
     APP_DIR,
+    APP_VERSION,
     CATALOGS_DIR,
     CODEX_DIR,
     DATA_DIR,
@@ -76,6 +77,7 @@ class SwitcherApi:
         self.profiles = load_profiles()
         live = inspect_current_state(self.profiles, CODEX_DIR)
         return {
+            "version": APP_VERSION,
             "profiles": [asdict(p) for p in self.profiles],
             "live": live,
             "builtin_models": get_builtin_model_pool(CODEX_DIR),
@@ -395,7 +397,7 @@ def main() -> None:
         api = SwitcherApi()
         html_content = UI_HTML_PATH.read_text(encoding="utf-8")
         webview.create_window(
-            title="Codex Switcher",
+            title=f"Codex Switcher v{APP_VERSION}",
             html=html_content,
             js_api=api,
             width=1200,

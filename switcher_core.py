@@ -61,6 +61,9 @@ def _resolve_data_dir() -> Path:
     return Path.home() / ".codex-switcher"
 
 
+# 应用版本号（单一数据源）
+APP_VERSION = "1.1.1"
+
 # 路径常量
 CODEX_DIR = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
 CODEXPP_GATEWAY_PATH = Path.home() / ".codex-session-delete" / "gateway.json"

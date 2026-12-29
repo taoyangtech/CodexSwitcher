@@ -1675,19 +1675,19 @@
                 <div class="tele-sub" id="mModels">等待检测</div>
               </div>
               <div class="tele-tile">
-                <div class="tele-label"><span>WebSocket</span></div>
+                <div class="tele-label"><span>WebSocket 长连接</span></div>
                 <div class="tele-val tabular" id="mWs">—</div>
-                <div class="tele-sub" id="mWsSub">101 握手</div>
+                <div class="tele-sub" id="mWsSub">长连接检测</div>
               </div>
               <div class="tele-tile">
-                <div class="tele-label"><span>Priority 通道</span></div>
+                <div class="tele-label"><span>Priority 加速</span></div>
                 <div class="tele-val tabular" id="mPriority">—</div>
                 <div class="tele-sub" id="mPrioritySub">透传校验</div>
               </div>
               <div class="tele-tile">
-                <div class="tele-label"><span>实测吞吐</span></div>
+                <div class="tele-label"><span>实测输出速率</span></div>
                 <div class="tele-val tabular" id="mTps">—</div>
-                <div class="tele-sub" id="mTtft">TTFT</div>
+                <div class="tele-sub" id="mTtft">首字耗时</div>
               </div>
             </section>
 
@@ -2684,9 +2684,9 @@
         document.getElementById("probeTime").textContent = "未测";
         ["mLatency", "mWs", "mPriority", "mTps"].forEach(id => { const el = document.getElementById(id); el.className = "tele-val tabular"; el.textContent = "—"; });
         document.getElementById("mModels").textContent = "等待检测";
-        document.getElementById("mWsSub").textContent = "101 握手";
+        document.getElementById("mWsSub").textContent = "长连接检测";
         document.getElementById("mPrioritySub").textContent = "透传校验";
-        document.getElementById("mTtft").textContent = "TTFT";
+        document.getElementById("mTtft").textContent = "首字耗时";
         return;
       }
       document.getElementById("probeTime").textContent = String(res.tested_at).slice(11, 16) || res.tested_at;
@@ -2698,7 +2698,7 @@
 
       const mWs = document.getElementById("mWs");
       mWs.className = "tele-val tabular " + (res.websocket_ok ? "ok" : "err");
-      mWs.textContent = res.websocket_ok ? "101 支持" : "不支持";
+      mWs.textContent = res.websocket_ok ? "已支持" : "不支持";
       document.getElementById("mWsSub").textContent = res.websocket_ms != null ? `握手 ${res.websocket_ms} ms` : (res.websocket_status || "失败");
 
       const mPri = document.getElementById("mPriority");
@@ -2709,7 +2709,7 @@
       const mTps = document.getElementById("mTps");
       mTps.className = "tele-val tabular " + (res.stream_tps >= 240 ? "ok" : (res.stream_tps ? "warn" : "err"));
       mTps.textContent = res.stream_tps ? `${res.stream_tps} t/s` : "—";
-      document.getElementById("mTtft").textContent = res.ttft_s != null ? `TTFT ${res.ttft_s} s` : "—";
+      document.getElementById("mTtft").textContent = res.ttft_s != null ? `首字 ${res.ttft_s} s` : "—";
     }
 
     // ==================== 统计看板 ====================

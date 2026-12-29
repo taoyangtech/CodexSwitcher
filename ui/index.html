@@ -1264,18 +1264,136 @@
 
     .analytics-bento {
       display: grid;
-      grid-template-columns: 1.55fr 1fr;
+      grid-template-columns: 1.45fr 1fr;
       gap: 14px;
     }
     .chart-svg-wrap {
       width: 100%;
-      padding-top: 4px;
+      padding-top: 2px;
     }
     .chart-svg {
       width: 100%;
-      height: 232px;
+      height: 214px;
       display: block;
       overflow: visible;
+    }
+    .donut-layout {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 6px 2px 2px;
+    }
+    .donut-layout.vertical-compact {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+    }
+    .donut-box {
+      position: relative;
+      width: 152px;
+      height: 152px;
+      flex-shrink: 0;
+      margin: 0 auto;
+    }
+    .donut-box.sm {
+      width: 138px;
+      height: 138px;
+      margin: 0;
+    }
+    .donut-svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      overflow: visible;
+    }
+    .donut-seg {
+      fill: none;
+      stroke-width: 20;
+      cursor: pointer;
+      transition: opacity 150ms var(--ease), stroke-width 150ms var(--ease);
+    }
+    .donut-seg:hover { stroke-width: 23; }
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+      padding: 0 18px;
+    }
+    .donut-center-val {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+    .donut-center-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .pie-legend {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pie-leg-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      transition: border-color 140ms var(--ease);
+    }
+    .pie-leg-row:hover { border-color: var(--border-strong); }
+    .pie-leg-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .pie-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .pie-leg-name {
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pie-leg-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      flex-shrink: 0;
+    }
+    .pie-leg-pct {
+      color: var(--text-primary);
+      font-weight: 600;
+      min-width: 44px;
+      text-align: right;
+    }
+    .model-pie-grid {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 24px;
+      align-items: center;
     }
     .chart-detail-strip {
       display: flex;
@@ -1963,11 +2081,29 @@
                 </div>
                 <div class="chart-svg-wrap" id="dailyBarChart"></div>
               </div>
-              <div class="surface-card">
-                <div class="card-hd">
-                  <div class="card-title">分模型占比排行</div>
-                  <div class="card-sub">按总 Token 排序</div>
+
+              <div class="surface-card" style="display:flex; flex-direction:column;">
+                <div class="card-hd" style="margin-bottom:10px;">
+                  <div class="card-title">Token 构成分布</div>
+                  <div class="mf-tabs">
+                    <button type="button" class="mf-tab active" id="pieScopeWeek" onclick="setPieScope('week')">近 7 日</button>
+                    <button type="button" class="mf-tab" id="pieScopeToday" onclick="setPieScope('today')">今日</button>
+                  </div>
                 </div>
+                <div class="donut-layout vertical-compact" style="flex:1; justify-content:center;">
+                  <div class="donut-box" id="tokenDonutBox"></div>
+                  <div class="pie-legend" id="tokenPieLegend"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="surface-card">
+              <div class="card-hd" style="margin-bottom:12px;">
+                <div class="card-title">分模型用量占比</div>
+                <div class="card-sub">近 7 日各模型 Token 分布与缓存命中率</div>
+              </div>
+              <div class="model-pie-grid">
+                <div class="donut-box sm" id="modelDonutBox"></div>
                 <div class="rank-list" id="modelRankList"></div>
               </div>
             </div>
@@ -2890,12 +3026,138 @@
     // ==================== 统计看板 ====================
     let lastUsageStats = null;
     let chartMetric = "total"; // total | requests
+    let pieScope = "week"; // week | today
+    const MODEL_PIE_COLORS = ["#6366f1", "#10b981", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6", "#f97316", "#64748b"];
 
     function setChartMetric(m) {
       chartMetric = m;
       document.getElementById("chartMetricTok").classList.toggle("active", m === "total");
       document.getElementById("chartMetricReq").classList.toggle("active", m === "requests");
       if (lastUsageStats) renderDailyChart(lastUsageStats.daily || []);
+    }
+
+    function setPieScope(scope) {
+      pieScope = scope;
+      document.getElementById("pieScopeWeek").classList.toggle("active", scope === "week");
+      document.getElementById("pieScopeToday").classList.toggle("active", scope === "today");
+      if (lastUsageStats) renderTokenDonut(lastUsageStats);
+    }
+
+    function buildDonutSvg(segments, centerVal, centerSub) {
+      const r = 52;
+      const C = 2 * Math.PI * r;
+      const nonZero = segments.filter(s => s.value > 0);
+      const total = nonZero.reduce((acc, s) => acc + s.value, 0);
+      if (!total) {
+        return `
+          <svg class="donut-svg" viewBox="0 0 140 140">
+            <circle cx="70" cy="70" r="${r}" fill="none" stroke="var(--ring-track)" stroke-width="20"></circle>
+          </svg>
+          <div class="donut-center">
+            <div class="donut-center-val tabular">0</div>
+            <div class="donut-center-sub">暂无数据</div>
+          </div>
+        `;
+      }
+
+      // 为极小非零分片保留最小 3% 视觉弧长，确保小分片在饼图中也清晰可见
+      const minFrac = nonZero.length > 1 ? 0.032 : 0;
+      const rawFracs = nonZero.map(s => s.value / total);
+      let boosted = rawFracs.map(f => Math.max(f, minFrac));
+      const sumBoost = boosted.reduce((a, b) => a + b, 0);
+      const drawFracs = boosted.map(f => f / sumBoost);
+      const gapPx = nonZero.length > 1 ? 2.5 : 0;
+
+      let accOffset = 0;
+      const circles = nonZero.map((seg, i) => {
+        const segLen = Math.max(2, drawFracs[i] * C - gapPx);
+        const dashArray = `${segLen.toFixed(2)} ${(C - segLen).toFixed(2)}`;
+        const dashOffset = (-accOffset).toFixed(2);
+        accOffset += drawFracs[i] * C;
+        const pct = ((seg.value / total) * 100).toFixed(1);
+        return `<circle class="donut-seg" cx="70" cy="70" r="${r}" stroke="${seg.color}" stroke-dasharray="${dashArray}" stroke-dashoffset="${dashOffset}"><title>${escapeHtml(seg.label)}：${fmtTokens(seg.value)} (${pct}%)</title></circle>`;
+      }).join("");
+
+      return `
+        <svg class="donut-svg" viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="${r}" fill="none" stroke="var(--ring-track)" stroke-width="20"></circle>
+          ${circles}
+        </svg>
+        <div class="donut-center">
+          <div class="donut-center-val tabular">${escapeHtml(centerVal)}</div>
+          <div class="donut-center-sub">${escapeHtml(centerSub)}</div>
+        </div>
+      `;
+    }
+
+    function renderTokenDonut(stats) {
+      const src = pieScope === "today" ? (stats.today || {}) : (stats.week || {});
+      const cached = Math.max(0, Number(src.cached || 0));
+      const uncached = Math.max(0, Number(src.input || 0) - cached);
+      const output = Math.max(0, Number(src.output || 0));
+      const sum = cached + uncached + output;
+
+      const segs = [
+        { label: "缓存命中输入", value: cached, color: "#10b981" },
+        { label: "未命中新输入", value: uncached, color: "#6366f1" },
+        { label: "模型回复输出", value: output, color: "#f59e0b" },
+      ];
+
+      document.getElementById("tokenDonutBox").innerHTML = buildDonutSvg(
+        segs,
+        fmtTokens(sum),
+        pieScope === "today" ? "今日总计" : "近 7 日总计"
+      );
+
+      document.getElementById("tokenPieLegend").innerHTML = segs.map(s => {
+        const pct = sum > 0 ? ((s.value / sum) * 100).toFixed(1) : "0.0";
+        return `
+          <div class="pie-leg-row">
+            <div class="pie-leg-left">
+              <span class="pie-dot" style="background:${s.color};"></span>
+              <span class="pie-leg-name">${escapeHtml(s.label)}</span>
+            </div>
+            <div class="pie-leg-right tabular">
+              <span style="color:var(--text-secondary);">${fmtTokens(s.value)}</span>
+              <span class="pie-leg-pct">${pct}%</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderModelDonut(models) {
+      const donutEl = document.getElementById("modelDonutBox");
+      const listEl = document.getElementById("modelRankList");
+      if (!models || !models.length) {
+        donutEl.innerHTML = buildDonutSvg([], "0", "暂无模型");
+        listEl.innerHTML = `<div style="color:var(--text-muted); font-size:12px;">近 7 天暂无本地会话记录</div>`;
+        return;
+      }
+
+      const segs = models.map((m, i) => ({
+        label: m.model,
+        value: Number(m.total || 0),
+        color: MODEL_PIE_COLORS[i % MODEL_PIE_COLORS.length],
+      }));
+      donutEl.innerHTML = buildDonutSvg(segs, `${models.length} 模型`, "Token 占比");
+
+      listEl.innerHTML = models.map((m, i) => {
+        const color = MODEL_PIE_COLORS[i % MODEL_PIE_COLORS.length];
+        return `
+          <div>
+            <div class="rank-head">
+              <span style="color:var(--text-primary); font-weight:600; display:inline-flex; align-items:center; gap:7px;">
+                <span class="pie-dot" style="background:${color};"></span>
+                ${escapeHtml(m.model)}
+              </span>
+              <span class="tabular" style="color:var(--text-secondary);">${fmtTokens(m.total)} <b style="color:var(--text-primary);">(${m.share}%)</b></span>
+            </div>
+            <div class="rank-bar"><div class="rank-fill" style="width:${Math.max(4, m.share)}%; background:${color};"></div></div>
+            <div class="rank-meta tabular">请求 ${m.requests} 次 · 缓存命中 ${m.cache_rate}%</div>
+          </div>
+        `;
+      }).join("");
     }
 
     function onHoverChartDay(idx) {
@@ -3015,20 +3277,8 @@
       document.getElementById("kpiWeekOut").textContent = `累计输出 ${fmtTokens(res.week.output)}`;
 
       renderDailyChart(res.daily || []);
-
-      const models = res.models || [];
-      document.getElementById("modelRankList").innerHTML = models.length
-        ? models.map(m => `
-            <div>
-              <div class="rank-head">
-                <span style="color:var(--text-primary); font-weight:600;">${escapeHtml(m.model)}</span>
-                <span class="tabular" style="color:var(--text-secondary);">${fmtTokens(m.total)} (${m.share}%)</span>
-              </div>
-              <div class="rank-bar"><div class="rank-fill" style="width:${Math.max(4, m.share)}%"></div></div>
-              <div class="rank-meta tabular">请求 ${m.requests} 次 · 缓存命中 ${m.cache_rate}%</div>
-            </div>
-          `).join("")
-        : `<div style="color:var(--text-muted); font-size:12px;">近 7 天暂无本地会话记录</div>`;
+      renderTokenDonut(res);
+      renderModelDonut(res.models || []);
     }
 
     // ==================== 业务交互 ====================

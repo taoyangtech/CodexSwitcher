@@ -440,11 +440,20 @@
     .mq-item { display: flex; flex-direction: column; gap: 3px; }
     .mq-head {
       display: flex;
+      align-items: baseline;
       justify-content: space-between;
+      gap: 4px;
       font-size: 10px;
       color: var(--text-muted);
       font-family: var(--font-mono);
     }
+    .mq-rst {
+      color: var(--text-muted);
+      opacity: 0.85;
+      font-size: 9.5px;
+      margin-left: 3px;
+    }
+    .mq-rst.warn { color: var(--amber); opacity: 1; font-weight: 600; }
     .mq-bar {
       height: 3px;
       border-radius: 99px;
@@ -2838,9 +2847,9 @@
       const q = p.last_quota || {};
       const p5 = q.ok && q.primary ? q.primary.remaining_percent : null;
       const p7 = q.ok && q.secondary ? q.secondary.remaining_percent : null;
-      const r5 = q.ok ? formatShortReset(q.primary) : "";
-      const r7 = q.ok ? formatShortReset(q.secondary) : "";
-      const r5Cls = (p5 != null && p5 <= 0) ? "amber" : "";
+      const r5 = (q.ok && p5 != null && p5 < 100) ? formatShortReset(q.primary) : "";
+      const r7 = (q.ok && p7 != null && p7 < 100) ? formatShortReset(q.secondary) : "";
+      const r5Warn = (p5 != null && p5 <= 0) ? "warn" : "";
 
       return `
         <div class="p-row ${isSel ? "selected" : ""} ${isLive ? "live" : ""}" onclick="selectProfile('${p.id}')">
@@ -2850,8 +2859,6 @@
               <div class="p-name">${escapeHtml(p.name)}</div>
               <div class="p-sub-tags">
                 <span class="micro-tag">${escapeHtml(q.plan_type ? q.plan_type.toUpperCase() : (p.plan || "PLUS"))}</span>
-                ${r5 ? `<span class="micro-tag ${r5Cls}" title="5小时窗口重置倒计时">5h ${escapeHtml(r5)}</span>` : ""}
-                ${r7 ? `<span class="micro-tag" title="7天周窗口重置倒计时">周 ${escapeHtml(r7)}</span>` : ""}
               </div>
             </div>
             ${isLive
@@ -2860,11 +2867,17 @@
           </div>
           <div class="mini-quota-grid">
             <div class="mq-item">
-              <div class="mq-head"><span>5h</span><span class="tabular">${p5 != null ? p5 + "%" : "—"}</span></div>
+              <div class="mq-head">
+                <span>5h${r5 ? `<span class="mq-rst ${r5Warn}">·${escapeHtml(r5)}</span>` : ""}</span>
+                <span class="tabular">${p5 != null ? p5 + "%" : "—"}</span>
+              </div>
               <div class="mq-bar"><div class="mq-fill" style="width:${p5 != null ? p5 : 0}%; background:${quotaStrokeColor(p5)};"></div></div>
             </div>
             <div class="mq-item">
-              <div class="mq-head"><span>7d</span><span class="tabular">${p7 != null ? p7 + "%" : "—"}</span></div>
+              <div class="mq-head">
+                <span>7d${r7 ? `<span class="mq-rst">·${escapeHtml(r7)}</span>` : ""}</span>
+                <span class="tabular">${p7 != null ? p7 + "%" : "—"}</span>
+              </div>
               <div class="mq-bar"><div class="mq-fill" style="width:${p7 != null ? p7 : 0}%; background:${quotaStrokeColor(p7)};"></div></div>
             </div>
           </div>

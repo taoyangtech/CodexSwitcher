@@ -62,7 +62,7 @@ def _resolve_data_dir() -> Path:
 
 
 # 应用版本号（单一数据源）
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.1.2"
 
 # 路径常量
 CODEX_DIR = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
@@ -878,11 +878,13 @@ def inspect_current_state(
         except Exception as exc:
             state["warnings"].append(f"config.toml 解析异常: {exc}")
 
+    current_api_key = ""
     if auth_path.exists():
         try:
             auth = json.loads(auth_path.read_text(encoding="utf-8"))
             state["auth_mode"] = auth.get("auth_mode", "unknown")
             state["current_account_id"] = _extract_account_id_from_auth(auth)
+            current_api_key = str(auth.get("OPENAI_API_KEY") or "").strip()
         except Exception as exc:
             state["warnings"].append(f"auth.json 解析异常: {exc}")
 
@@ -902,28 +904,46 @@ def inspect_current_state(
             state["warnings"].append("本地 Priority 转发服务未运行（可能是重启了电脑），请点击右侧「启动转发」或重新应用当前配置。")
 
     if profiles:
-        for p in profiles:
-            if p.mode == "official":
-                if (
-                    state["model_provider"] == "openai"
-                    and not state["openai_base_url"]
-                    and state["auth_mode"] != "apikey"
-                ):
-                    if p.account_id and state["current_account_id"] == p.account_id:
-                        state["active_profile_id"] = p.id
-                        state["active_label"] = p.name
-                        break
-            elif p.mode == "openai_compat":
-                if (
-                    state["model_provider"] == "openai"
-                    and resolved_compare_url.rstrip("/") == p.base_url.strip().rstrip("/")
-                    and state["auth_mode"] == "apikey"
-                ):
+        # 1. 官方账号精确按 account_id 匹配
+        if (
+            state["model_provider"] == "openai"
+            and not state["openai_base_url"]
+            and state["auth_mode"] != "apikey"
+        ):
+            for p in profiles:
+                if p.mode == "official" and p.account_id and state["current_account_id"] == p.account_id:
                     state["active_profile_id"] = p.id
                     state["active_label"] = p.name
                     break
-            elif p.mode == "custom_provider":
-                if state["model_provider"] == p.normalized_provider_id():
+
+        # 2. 原生兼容中转站按 (URL + API Key + 转发状态 + catalog ID) 评分精准匹配，解决同站多 Key 误判
+        elif state["model_provider"] == "openai" and state["auth_mode"] == "apikey":
+            best_p: Profile | None = None
+            best_score = -1
+            cat_stem = Path(state["model_catalog_json"]).name if state["model_catalog_json"] else ""
+            for p in profiles:
+                if p.mode != "openai_compat":
+                    continue
+                if resolved_compare_url.rstrip("/") != p.base_url.strip().rstrip("/"):
+                    continue
+                score = 1
+                if current_api_key and p.api_key.strip() == current_api_key:
+                    score += 10
+                if bool(p.force_priority_proxy) == bool(state["proxy_active"]):
+                    score += 3
+                if cat_stem and cat_stem == f"{_safe_filename(p.id)}.models.json":
+                    score += 2
+                if score > best_score:
+                    best_score = score
+                    best_p = p
+            if best_p is not None:
+                state["active_profile_id"] = best_p.id
+                state["active_label"] = best_p.name
+
+        # 3. 独立自定义 Provider 按 provider ID 匹配
+        else:
+            for p in profiles:
+                if p.mode == "custom_provider" and state["model_provider"] == p.normalized_provider_id():
                     state["active_profile_id"] = p.id
                     state["active_label"] = p.name
                     break

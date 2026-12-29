@@ -102,11 +102,42 @@
       font-size: 10.5px;
       font-family: var(--font-mono);
       font-weight: 600;
-      padding: 1px 6px;
+      padding: 2px 7px;
       border-radius: 6px;
       background: rgba(56, 189, 248, 0.14);
       border: 1px solid rgba(56, 189, 248, 0.28);
       color: #7dd3fc;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .version-badge:hover {
+      background: rgba(56, 189, 248, 0.24);
+      color: #e0f2fe;
+    }
+    .version-badge.has-update {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.55);
+      color: #4ade80;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.28);
+    }
+    .update-notes-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+    .update-notes-list li::before {
+      content: "• ";
+      color: var(--accent);
+      font-weight: 700;
     }
 
     /* 左侧双 Tab 切换栏 */
@@ -947,7 +978,7 @@
           </div>
           <div class="brand-title-wrap">
             <div class="brand-title">Codex Switcher</div>
-            <span class="version-badge" id="appVersionBadge">v1.1.3</span>
+            <button type="button" class="version-badge" id="appVersionBadge" onclick="onClickVersionBadge()" title="点击检查更新">v1.2.0</button>
           </div>
         </div>
         <button class="mini-action-btn" onclick="refreshAll()">刷新</button>
@@ -1232,6 +1263,27 @@
     </main>
   </div>
 
+  <!-- 更新提示弹窗 -->
+  <div class="modal-backdrop hidden" id="updateModal" onclick="if(event.target===this) closeUpdateModal()">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="modal-title">发现新版本</div>
+        <button class="modal-close" onclick="closeUpdateModal()">×</button>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; font-family:var(--font-mono); font-size:13px;">
+        <span class="badge slate" id="updCurVer">v1.2.0</span>
+        <span style="color:var(--text-muted);">→</span>
+        <span class="badge green" id="updNewVer">v1.2.1</span>
+      </div>
+      <ul class="update-notes-list" id="updNotesList"></ul>
+      <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+        <button class="btn" onclick="openUpdateReleasePage()">打开 Release</button>
+        <button class="btn hidden" id="btnGitPullUpdate" onclick="runGitPullUpdate()">git pull 更新</button>
+        <button class="btn btn-primary" id="btnDownloadInstall" onclick="runDownloadInstall()">下载并安装</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 添加官方账号弹窗 -->
   <div class="modal-backdrop hidden" id="addOfficialModal" onclick="if(event.target===this) closeAddOfficialModal()">
     <div class="modal-panel">
@@ -1270,6 +1322,9 @@
 
   <script>
     let state = {
+      version: "1.2.0",
+      updateInfo: null,
+      checkingUpdate: false,
       profiles: [],
       live: {},
       builtinModels: [],
@@ -1334,7 +1389,11 @@
       await waitApiReady();
       const res = await window.pywebview.api.get_bootstrap();
       if (res.version) {
-        document.getElementById("appVersionBadge").textContent = "v" + res.version;
+        state.version = res.version;
+        const badge = document.getElementById("appVersionBadge");
+        if (!state.updateInfo || !state.updateInfo.has_update) {
+          badge.textContent = "v" + res.version;
+        }
       }
       state.profiles = res.profiles || [];
       state.live = res.live || {};
@@ -2096,10 +2155,113 @@
       await window.pywebview.api.open_codex_dir();
     }
 
+    async function checkForUpdate(silent = false) {
+      if (state.checkingUpdate) return;
+      state.checkingUpdate = true;
+      const badge = document.getElementById("appVersionBadge");
+      if (!silent) badge.textContent = "检查中...";
+      try {
+        await waitApiReady();
+        const res = await window.pywebview.api.check_update();
+        if (!res.ok) {
+          if (!silent) {
+            badge.textContent = "v" + state.version;
+            toast(res.error || "检查更新失败", "error");
+          }
+          return;
+        }
+        state.updateInfo = res;
+        if (res.has_update) {
+          badge.textContent = `↑ v${res.latest_version}`;
+          badge.classList.add("has-update");
+          badge.title = `发现新版本 v${res.latest_version}，点击查看更新`;
+          if (!silent) {
+            openUpdateModal();
+          } else {
+            toast(`发现新版本 v${res.latest_version}，点击左上角版本号更新`, "info");
+          }
+        } else {
+          badge.textContent = "v" + state.version;
+          badge.classList.remove("has-update");
+          if (!silent) toast(`当前已是最新版本 v${state.version}`, "success");
+        }
+      } finally {
+        state.checkingUpdate = false;
+      }
+    }
+
+    function onClickVersionBadge() {
+      if (state.updateInfo && state.updateInfo.has_update) {
+        openUpdateModal();
+      } else {
+        checkForUpdate(false);
+      }
+    }
+
+    function openUpdateModal() {
+      const info = state.updateInfo;
+      if (!info) return;
+      document.getElementById("updCurVer").textContent = "v" + info.current_version;
+      document.getElementById("updNewVer").textContent = "v" + info.latest_version;
+      const list = document.getElementById("updNotesList");
+      const notes = (info.notes && info.notes.length) ? info.notes : ["常规更新与性能优化"];
+      list.innerHTML = notes.map(n => `<li>${escapeHtml(n)}</li>`).join("");
+      document.getElementById("btnGitPullUpdate").classList.toggle("hidden", Boolean(info.is_frozen));
+      document.getElementById("updateModal").classList.remove("hidden");
+    }
+
+    function closeUpdateModal() {
+      document.getElementById("updateModal").classList.add("hidden");
+    }
+
+    async function openUpdateReleasePage() {
+      if (state.updateInfo && state.updateInfo.release_url) {
+        await window.pywebview.api.open_url(state.updateInfo.release_url);
+      }
+    }
+
+    async function runDownloadInstall() {
+      const info = state.updateInfo;
+      if (!info || !info.setup_url) return;
+      const btn = document.getElementById("btnDownloadInstall");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> 下载中...`;
+      try {
+        const res = await window.pywebview.api.download_and_run_update(info.setup_url, info.setup_name);
+        if (res.ok) {
+          toast(res.message || "安装包已启动", "success");
+        } else {
+          toast(res.error || "下载失败", "error");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "下载并安装";
+      }
+    }
+
+    async function runGitPullUpdate() {
+      const btn = document.getElementById("btnGitPullUpdate");
+      btn.disabled = true;
+      btn.textContent = "拉取中...";
+      try {
+        const res = await window.pywebview.api.git_pull_update();
+        if (res.ok) {
+          closeUpdateModal();
+          toast(res.message, "success");
+        } else {
+          toast(res.error || "拉取失败", "error");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "git pull 更新";
+      }
+    }
+
     window.addEventListener("DOMContentLoaded", async () => {
       await refreshAll(false);
-      // 启动后自动在后台并发拉取全部官方账号的最新额度
+      // 启动后自动在后台并发拉取全部官方账号的最新额度，并静默检测新版本
       refreshAllQuotas(true);
+      setTimeout(() => checkForUpdate(true), 1200);
     });
   </script>
 </body>

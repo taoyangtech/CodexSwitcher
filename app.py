@@ -13,6 +13,7 @@ import subprocess
 import sys
 import time
 import traceback
+import webbrowser
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -40,6 +41,8 @@ from switcher_core import (
     _dedupe_models,
     apply_profile,
     auto_heal_proxy_if_needed,
+    check_for_updates,
+    download_installer_exe,
     ensure_proxy_daemon,
     fetch_all_official_quotas,
     fetch_official_quota,
@@ -385,6 +388,61 @@ class SwitcherApi:
             port=int(st.get("port") or DEFAULT_PROXY_PORT),
         )
         return {"ok": ok, "message": msg}
+
+    def check_update(self) -> dict[str, Any]:
+        return check_for_updates(APP_VERSION)
+
+    def open_url(self, url: str) -> dict[str, Any]:
+        if url.startswith(("https://", "http://")):
+            webbrowser.open(url)
+            return {"ok": True}
+        return {"ok": False, "error": "无效链接"}
+
+    def download_and_run_update(self, setup_url: str, setup_name: str) -> dict[str, Any]:
+        """下载最新 x64 Setup.exe 并启动安装向导，随后退出当前窗口。"""
+        try:
+            exe_path = download_installer_exe(setup_url, setup_name)
+            subprocess.Popen(
+                [str(exe_path)],
+                creationflags=getattr(subprocess, "DETACHED_PROCESS", 0),
+            )
+            # 延迟短暂时间让前端收到返回后再关闭主窗口，避免文件占用
+            import threading
+
+            def _delayed_exit() -> None:
+                time.sleep(0.8)
+                try:
+                    if webview.windows:
+                        webview.windows[0].destroy()
+                except Exception:
+                    os._exit(0)
+
+            threading.Thread(target=_delayed_exit, daemon=True).start()
+            return {"ok": True, "path": str(exe_path), "message": "安装包已启动，正在退出当前窗口以完成升级"}
+        except Exception as exc:
+            return {"ok": False, "error": f"下载失败：{exc}"}
+
+    def git_pull_update(self) -> dict[str, Any]:
+        """源码运行模式下，一键通过 git pull 拉取最新代码。"""
+        if getattr(sys, "frozen", False):
+            return {"ok": False, "error": "当前为安装版，请使用「下载并安装」"}
+        repo_dir = Path(__file__).resolve().parent
+        if not (repo_dir / ".git").exists():
+            return {"ok": False, "error": "当前目录不是 Git 仓库"}
+        try:
+            p = subprocess.run(
+                ["git", "pull", "--ff-only", "origin", "main"],
+                cwd=str(repo_dir),
+                capture_output=True,
+                text=True,
+                timeout=30,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+            if p.returncode != 0:
+                return {"ok": False, "error": (p.stderr or p.stdout).strip()[:200]}
+            return {"ok": True, "message": "源码已更新到最新，请重新打开软件生效"}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
 
     def open_codex_dir(self) -> dict[str, Any]:
         CODEX_DIR.mkdir(parents=True, exist_ok=True)

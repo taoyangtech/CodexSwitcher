@@ -61,8 +61,9 @@ def _resolve_data_dir() -> Path:
     return Path.home() / ".codex-switcher"
 
 
-# 应用版本号（单一数据源）
-APP_VERSION = "1.1.3"
+# 应用版本号与仓库信息（单一数据源）
+APP_VERSION = "1.2.0"
+GITHUB_REPO = "taoyangtech/CodexSwitcher"
 
 # 路径常量
 CODEX_DIR = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
@@ -1559,6 +1560,125 @@ def auto_heal_proxy_if_needed(codex_dir: Path = CODEX_DIR, data_dir: Path = DATA
             )
     except Exception:
         pass
+
+
+# ==================== 自动检测更新与安装包下载（零 API 限流） ====================
+
+def _parse_semver(ver: str) -> tuple[int, ...]:
+    nums = re.findall(r"\d+", str(ver or ""))
+    return tuple(int(x) for x in nums[:4]) if nums else (0,)
+
+
+def check_for_updates(
+    current_version: str = APP_VERSION,
+    repo: str = GITHUB_REPO,
+    timeout: int = 12,
+) -> dict[str, Any]:
+    """
+    通过 GitHub 公开 releases/latest 302 重定向检测最新版本，
+    完全规避匿名 api.github.com 60次/小时 的 403 限流，自动兼容系统代理。
+    """
+    latest_url = f"https://github.com/{repo}/releases/latest"
+    headers = {"User-Agent": f"CodexSwitcher/{current_version}", "Accept": "text/html"}
+
+    def _open(url: str, use_sys_proxy: bool = True) -> tuple[str, str]:
+        req = urllib.request.Request(url, headers=headers)
+        opener = (
+            urllib.request.build_opener()
+            if use_sys_proxy
+            else urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        )
+        with opener.open(req, timeout=timeout) as resp:
+            final_url = resp.geturl()
+            body = resp.read().decode("utf-8", errors="replace")
+            return final_url, body
+
+    final_url = ""
+    html = ""
+    last_err = ""
+    for use_proxy in (True, False):
+        try:
+            final_url, html = _open(latest_url, use_sys_proxy=use_proxy)
+            last_err = ""
+            break
+        except Exception as exc:
+            last_err = str(exc)
+
+    if last_err:
+        return {
+            "ok": False,
+            "current_version": current_version,
+            "has_update": False,
+            "error": f"检查更新失败：{last_err}",
+        }
+
+    m_tag = re.search(r"/releases/tag/([^/?#]+)", final_url)
+    if not m_tag:
+        return {
+            "ok": False,
+            "current_version": current_version,
+            "has_update": False,
+            "error": "仓库尚无已发布的 Release 版本",
+        }
+
+    tag = urllib.parse.unquote(m_tag.group(1)).strip()
+    latest_ver = tag.lstrip("vV")
+    has_update = _parse_semver(latest_ver) > _parse_semver(current_version)
+
+    # 提取 Release 正文中的更新说明（纯文本分行）
+    notes_lines: list[str] = []
+    m_body = re.search(r'class="markdown-body[^"]*"[^>]*>(.*?)</div>', html, re.S)
+    if m_body:
+        raw_body = m_body.group(1)
+        # 优先提取 <li> 条目
+        li_items = re.findall(r"<li[^>]*>(.*?)</li>", raw_body, re.S)
+        for li in li_items:
+            txt = re.sub(r"<[^>]+>", "", li)
+            txt = re.sub(r"\s+", " ", txt).strip()
+            if txt and not txt.startswith(("标准安装版", "免安装绿色版", "校验文件")):
+                notes_lines.append(txt)
+        if not notes_lines:
+            plain = re.sub(r"<[^>]+>", " ", raw_body)
+            plain = re.sub(r"\s+", " ", plain).strip()
+            if plain:
+                notes_lines.append(plain[:240])
+
+    setup_name = f"CodexSwitcher-v{latest_ver}-win-x64-setup.exe"
+    setup_url = f"https://github.com/{repo}/releases/download/{tag}/{setup_name}"
+
+    return {
+        "ok": True,
+        "current_version": current_version,
+        "latest_version": latest_ver,
+        "tag": tag,
+        "has_update": has_update,
+        "release_url": final_url,
+        "setup_url": setup_url,
+        "setup_name": setup_name,
+        "notes": notes_lines[:10],
+        "is_frozen": bool(getattr(sys, "frozen", False)),
+    }
+
+
+def download_installer_exe(setup_url: str, setup_name: str) -> Path:
+    """下载最新 Windows x64 安装包到用户临时目录，返回本地路径。"""
+    import tempfile
+
+    dl_dir = Path(tempfile.gettempdir()) / "CodexSwitcherUpdate"
+    dl_dir.mkdir(parents=True, exist_ok=True)
+    dst = dl_dir / setup_name
+    tmp = dst.with_suffix(".exe.part")
+
+    req = urllib.request.Request(setup_url, headers={"User-Agent": f"CodexSwitcher/{APP_VERSION}"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        with open(tmp, "wb") as out:
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                out.write(chunk)
+    tmp.replace(dst)
+    return dst
 
 
 def restart_codex_desktop(app_id: str = "OpenAI.Codex_2p2nqsd0c76g0!App") -> tuple[bool, str]:

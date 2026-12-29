@@ -4,20 +4,23 @@
 
 ## 核心特性
 
-- **多官方账号管理与实时额度监控**
+- **多官方账号管理、实时额度监控与「一键切最满号」**
   - 支持直接通过 **浏览器 OAuth 登录**（隔离 `CODEX_HOME`，不干扰当前会话）、选择本地 `auth.json` 文件或粘贴 JSON 添加官方账号。
-  - 实时并发查询每个官方账号的 **5 小时窗口 / 7 天周窗口剩余额度**与重置倒计时，遇到 Token 过期（401）自动静默续期并回写保鲜。
-- **中转站原生满血加速（告别操控电脑卡顿）**
-  - 默认提供 **原生兼容模式**（`model_provider = "openai"` + `openai_base_url` + `auth.json`），100% 保留全部 `openai` 历史旧会话，自动启用原生 **WebSocket 长连接复用 + `prewarm` 后台预热 + `fast/priority` 高速通道**。
-  - **可选「桌面端强制 Priority 加速转发」**：内置零依赖本机 WebSocket/HTTP 透明转发守护进程，解决 Codex Desktop 桌面版在 `ApiKey` 模式下主动覆盖 `service_tier = "default"` 的问题，不拖慢响应流且在界面实时展示已注入次数。
-  - 也支持 **独立 Provider 模式**（自动强开 `wire_api = "responses"` 与 `supports_websockets = true`）。
-  - 严格无损修改 `~/.codex/config.toml`（写入前自动备份并用 `tomllib` 强校验），**绝不触碰用户原有的 `[mcp_servers.*]`、项目与插件配置**。
-- **多模型勾选、实时筛选与自动目录生成**
-  - 支持一键拉取中转站 `/v1/models`，输入关键字即时过滤，多选勾选启用模型并点 `★` 设为默认主模型，自动生成 Codex 原生兼容的 `model_catalog_json`。
-- **内置协议与吞吐体检**
-  - 四宫格仪表盘实测接口延迟、Cloudflare 边缘节点、WebSocket `101` 长连接支持、`priority` 通道透传状态与真实输出速率（`tok/s`）。
-- **自动检测更新与一键升级**
-  - 启动后台静默检测 GitHub 最新版本（点击左上角版本号亦可手动检查），发现新版本后直接展示中文更新日志并支持一键下载最新 x64 安装包自动升级。
+  - 实时并发查询每个官方账号的 **5 小时窗口 / 7 天周窗口剩余额度**与重置倒计时，Token 过期（401）自动静默续期并回写保鲜；当前官方账号 5h 余量低于 10% 或触顶时主动预警。
+  - 点击侧栏 **「⚡ 最满号」**（或在系统托盘右键菜单一键触发）自动刷新额度并切换到剩余最充裕的官方账号。
+- **全局控制条：统一管理 Priority 转发、原子自动重启与系统托盘**
+  - **全局 Priority 转发**：顶部一键总开关，统一控制中转站是否经由零依赖本机 WebSocket/HTTP 透明转发（解决 Codex Desktop 在 `ApiKey` 模式下覆盖 `service_tier = "default"` 的问题）；关机前顺手关闭即可自动恢复当前中转站直连并停掉本地转发进程。
+  - **切换自动重启（原子防覆盖）**：开启后切换账号/中转站会自动「先安全关闭 Codex 桌面版 → 原子写入 `config.toml` 与 `auth.json` → 自动拉起 Codex」，防止旧进程退出回写覆盖新配置。
+  - **单实例防多开 + 原生 Win32 系统托盘**：零外部依赖纯 `ctypes` 实现；再次启动自动置顶唤醒原窗口，支持关闭窗口缩至托盘、左键唤起以及右键动态快捷切换全部账号/中转站/最满号。
+- **中转站原生满血加速、余额查询与协议体检**
+  - 默认提供 **原生兼容模式**（`model_provider = "openai"` + `openai_base_url` + `auth.json`），100% 保留全部 `openai` 历史旧会话，自动启用原生 **WebSocket 长连接复用 + `prewarm` 后台预热 + `fast/priority` 高速通道**；亦支持 **独立 Provider 模式**。
+  - 支持一键拉取中转站 `/v1/models`、输入关键字即时过滤、多选模型并自动生成 `model_catalog_json`；内置标准 OpenAI / OneAPI / NewAPI **中转余额查询**与四宫格协议/吞吐体检仪表盘。
+  - 提供折叠式 **「高级参数」**（`model_context_window`、`model_auto_compact_token_limit`、`model_reasoning_summary`），严格无损修改 `~/.codex/config.toml`（写入前自动备份并 `tomllib` 校验），**绝不触碰用户原有的 `[mcp_servers.*]` 配置**。
+- **近 7 日 Token 与缓存命中率 Bento 看板**
+  - 直接解析本地 `~/.codex/sessions/YYYY/MM/DD/*.jsonl` 会话记录，展示今日/近 7 日 Token 总量、缓存命中率、7 日趋势柱状图与各模型占比排行。
+- **一键打包备份 / 跨机迁移与自动检测更新**
+  - 支持将全部配置、官方账号凭据打包导出为 `.zip`（或从 `.zip` 一键导入还原），换机零成本。
+  - 启动后台静默检测 GitHub 最新版本（零 API 限流），支持一键下载最新 x64 安装包自动升级。
 
 ---
 

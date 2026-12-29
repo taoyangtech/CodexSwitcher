@@ -26,6 +26,7 @@ extra_datas = [
 
 hidden_imports = [
     "local_proxy",
+    "tray_win32",
     "webview",
     "webview.platforms.winforms",
     "webview.platforms.edgechromium",

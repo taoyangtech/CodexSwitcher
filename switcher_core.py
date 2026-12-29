@@ -29,6 +29,7 @@ import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
@@ -62,7 +63,7 @@ def _resolve_data_dir() -> Path:
 
 
 # 应用版本号与仓库信息（单一数据源）
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.3.0"
 GITHUB_REPO = "taoyangtech/CodexSwitcher"
 
 # 路径常量
@@ -88,6 +89,7 @@ CODEX_OAUTH_CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
 VALID_MODES = ("official", "openai_compat", "custom_provider")
 VALID_EFFORTS = ("low", "medium", "high", "xhigh")
 VALID_TIERS = ("fast", "default", "flex")
+VALID_SUMMARIES = ("", "auto", "detailed", "concise", "none")
 
 DEFAULT_ENABLED_MODELS = [
     "gpt-6.3-astra",
@@ -97,6 +99,14 @@ DEFAULT_ENABLED_MODELS = [
     "gpt-6-astra",
     "gpt-6-sol",
 ]
+
+
+@dataclass
+class AppSettings:
+    """全局应用设置（统一控制本地转发、切换自动重启、托盘行为等）。"""
+    global_force_priority_proxy: bool = False
+    auto_restart_codex: bool = False
+    minimize_to_tray: bool = True
 
 
 @dataclass
@@ -113,7 +123,11 @@ class Profile:
     reasoning_effort: str = "high"        # low | medium | high | xhigh
     service_tier: str = "fast"            # fast | default | flex
     supports_websockets: bool = True
-    force_priority_proxy: bool = False    # 启用本地 WebSocket/HTTP 转发以绕过桌面端 ApiKey 覆盖 default
+    force_priority_proxy: bool = False    # 兼容旧字段（实际已统一由全局设置控制）
+    # 折叠高级参数（留空/None 时跟随 Codex 默认）
+    context_window: int | None = None
+    auto_compact_limit: int | None = None
+    reasoning_summary: str = ""
     notes: str = ""
     # 官方账号专属元信息
     email: str = ""
@@ -123,6 +137,7 @@ class Profile:
     # 缓存数据
     last_probe: dict[str, Any] = field(default_factory=dict)
     last_quota: dict[str, Any] = field(default_factory=dict)
+    last_balance: dict[str, Any] = field(default_factory=dict)
 
     def normalized_provider_id(self) -> str:
         """生成合法且不与内置保留名冲突的 custom_provider ID。"""
@@ -671,6 +686,23 @@ def default_profiles() -> list[Profile]:
     return profiles
 
 
+def load_settings(profiles_path: Path = PROFILES_PATH) -> AppSettings:
+    """从 profiles.json 读取全局设置；若旧版本尚未保存则兼容迁移。"""
+    if not profiles_path.exists():
+        return AppSettings()
+    try:
+        raw = json.loads(profiles_path.read_text(encoding="utf-8"))
+        if isinstance(raw, dict) and isinstance(raw.get("settings"), dict):
+            valid = set(AppSettings.__dataclass_fields__.keys())
+            sdata = {k: v for k, v in raw["settings"].items() if k in valid}
+            return AppSettings(**sdata)
+        # 兼容旧版：若之前 proxy_state.json 开启了本地转发，则默认继承为全局开启
+        pstate = load_proxy_state(profiles_path.parent)
+        return AppSettings(global_force_priority_proxy=bool(pstate.get("enabled", False)))
+    except Exception:
+        return AppSettings()
+
+
 def load_profiles(profiles_path: Path = PROFILES_PATH) -> list[Profile]:
     if not profiles_path.exists():
         profiles = default_profiles()
@@ -690,11 +722,18 @@ def load_profiles(profiles_path: Path = PROFILES_PATH) -> list[Profile]:
     return result
 
 
-def save_profiles(profiles: list[Profile], profiles_path: Path = PROFILES_PATH) -> None:
+def save_profiles(
+    profiles: list[Profile],
+    profiles_path: Path = PROFILES_PATH,
+    settings: AppSettings | None = None,
+) -> None:
     profiles_path.parent.mkdir(parents=True, exist_ok=True)
+    if settings is None:
+        settings = load_settings(profiles_path)
     payload = {
-        "schema_version": 3,
+        "schema_version": 4,
         "updated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "settings": asdict(settings),
         "profiles": [asdict(p) for p in profiles],
     }
     tmp_path = profiles_path.with_suffix(".json.tmp")
@@ -902,7 +941,7 @@ def inspect_current_state(
             resolved_compare_url = upstream_url
             state["effective_base_url"] = f"{upstream_url} (本地强制 Priority 转发)"
         if not health.get("running"):
-            state["warnings"].append("本地 Priority 转发服务未运行（可能是重启了电脑），请点击右侧「启动转发」或重新应用当前配置。")
+            state["warnings"].append("本地 Priority 转发服务未运行（可能是重启了电脑），请重新开启顶部「全局 Priority 转发」开关或点击一键切换。")
 
     if profiles:
         # 1. 官方账号精确按 account_id 匹配
@@ -974,7 +1013,68 @@ def inspect_current_state(
     if state["service_tier"] not in ("fast", "priority"):
         state["warnings"].append(f"当前速度通道为 {state['service_tier'] or '默认'}，切换为 fast 可提速约 80%。")
 
+    # 官方账号低额度预警（5h 剩余 < 10% 或已触顶）
+    if profiles and state["active_profile_id"]:
+        act_p = next((x for x in profiles if x.id == state["active_profile_id"]), None)
+        if act_p and act_p.mode == "official" and isinstance(act_p.last_quota, dict) and act_p.last_quota.get("ok"):
+            q = act_p.last_quota
+            p5 = (q.get("primary") or {}).get("remaining_percent")
+            if q.get("limit_reached") or (p5 is not None and float(p5) < 10.0):
+                state["warnings"].append(
+                    f"额度预警：当前官方账号 5h 仅剩 {p5}%，建议点击「切最满号」无缝换号。"
+                )
+
     return state
+
+
+def _stop_codex_desktop_if_running() -> bool:
+    """安全结束正在运行的 Microsoft Store 版 Codex 桌面端进程，返回是否检测到并已关闭。"""
+    try:
+        r = subprocess.run(
+            [
+                "powershell",
+                "-NoProfile",
+                "-Command",
+                "$ps = Get-Process | Where-Object { $_.Path -like '*OpenAI.Codex*' }; if ($ps) { $ps | Stop-Process -Force -ErrorAction SilentlyContinue; Write-Output 'STOPPED' }",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=8,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        if "STOPPED" in (r.stdout or ""):
+            time.sleep(0.6)
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def _launch_codex_desktop() -> tuple[bool, str]:
+    """拉起 Microsoft Store 版 Codex 桌面端。"""
+    try:
+        pkg_check = subprocess.run(
+            [
+                "powershell",
+                "-NoProfile",
+                "-Command",
+                "(Get-AppxPackage OpenAI.Codex | Select-Object -First 1).PackageFamilyName",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=6,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        family = (pkg_check.stdout or "").strip()
+        if not family:
+            return False, "未检测到 Codex 桌面版；若使用 CLI，重开终端即可生效。"
+        subprocess.Popen(
+            ["explorer.exe", f"shell:AppsFolder\\{family}!App"],
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        return True, "已重启 Codex 桌面版"
+    except Exception as exc:
+        return False, f"拉起 Codex 失败：{exc}"
 
 
 def apply_profile(
@@ -983,8 +1083,13 @@ def apply_profile(
     codex_dir: Path = CODEX_DIR,
     accounts_dir: Path = ACCOUNTS_DIR,
     catalogs_dir: Path = CATALOGS_DIR,
+    global_force_proxy: bool | None = None,
+    auto_restart: bool = False,
 ) -> dict[str, Any]:
-    """将指定官方账号或中转站原子化应用到 config.toml 与 auth.json（完整保留 MCP 与项目配置）。"""
+    """
+    将指定官方账号或中转站原子化应用到 config.toml 与 auth.json（完整保留 MCP 与项目配置）。
+    当 auto_restart=True 时，严格按「先关 Codex -> 写配置与凭据 -> 再拉起 Codex」执行，杜绝退出回写。
+    """
     cfg_path = codex_dir / "config.toml"
     auth_path = codex_dir / "auth.json"
     official_bak = codex_dir / "auth.json.official.bak"
@@ -998,6 +1103,10 @@ def apply_profile(
             raise ValueError("中转站 API Key 不能为空")
 
     logs: list[str] = []
+
+    if auto_restart:
+        if _stop_codex_desktop_if_running():
+            logs.append("已安全关闭运行中的 Codex 桌面端（防止退出回写旧凭据）")
 
     cfg_bak = _backup_file(cfg_path, f"before_{_safe_filename(profile.id)}")
     if cfg_bak:
@@ -1027,10 +1136,29 @@ def apply_profile(
     else:
         top_lines = _set_or_remove_kv(top_lines, "model_catalog_json", None)
 
-    # 判断是否启用本地 Priority 透明加速转发
+    # 折叠高级参数（空值/None 时移除，跟随 Codex 默认）
+    if profile.context_window and int(profile.context_window) > 0:
+        top_lines = _set_or_remove_kv(top_lines, "model_context_window", str(int(profile.context_window)))
+    else:
+        top_lines = _set_or_remove_kv(top_lines, "model_context_window", None)
+
+    if profile.auto_compact_limit and int(profile.auto_compact_limit) > 0:
+        top_lines = _set_or_remove_kv(top_lines, "model_auto_compact_token_limit", str(int(profile.auto_compact_limit)))
+    else:
+        top_lines = _set_or_remove_kv(top_lines, "model_auto_compact_token_limit", None)
+
+    if profile.reasoning_summary in ("auto", "detailed", "concise", "none"):
+        top_lines = _set_or_remove_kv(top_lines, "model_reasoning_summary", _toml_quote(profile.reasoning_summary))
+    else:
+        top_lines = _set_or_remove_kv(top_lines, "model_reasoning_summary", None)
+
+    # 全局控制是否启用本地 Priority 透明加速转发
+    if global_force_proxy is None:
+        global_force_proxy = load_settings().global_force_priority_proxy
+
     use_local_proxy = (
         profile.mode in ("openai_compat", "custom_provider")
-        and bool(profile.force_priority_proxy)
+        and bool(global_force_proxy)
         and tier != "default"
     )
     wire_target_url = profile.base_url.strip().rstrip("/")
@@ -1045,7 +1173,7 @@ def apply_profile(
         if not ok_p:
             raise RuntimeError(f"启动本地加速转发失败：{msg_p}")
         wire_target_url = f"http://{DEFAULT_PROXY_HOST}:{DEFAULT_PROXY_PORT}/v1"
-        logs.append(f"已启用本地 WebSocket/HTTP 透明转发（强制注入 service_tier={force_wire_tier}）")
+        logs.append(f"已启用全局本地 WebSocket/HTTP 透明转发（注入 service_tier={force_wire_tier}）")
     else:
         stop_proxy_daemon(DATA_DIR, DEFAULT_PROXY_PORT)
 
@@ -1140,7 +1268,20 @@ def apply_profile(
     else:
         logs.append("独立 Provider 模式：使用 experimental_bearer_token，未改动 auth.json")
 
-    return {"ok": True, "profile_id": profile.id, "mode": profile.mode, "logs": logs}
+    restarted_msg = ""
+    if auto_restart:
+        ok_r, msg_r = _launch_codex_desktop()
+        restarted_msg = msg_r
+        logs.append(msg_r)
+
+    return {
+        "ok": True,
+        "profile_id": profile.id,
+        "mode": profile.mode,
+        "restarted": bool(auto_restart),
+        "restart_msg": restarted_msg,
+        "logs": logs,
+    }
 
 
 def probe_relay(
@@ -1560,6 +1701,306 @@ def auto_heal_proxy_if_needed(codex_dir: Path = CODEX_DIR, data_dir: Path = DATA
             )
     except Exception:
         pass
+
+
+# ==================== 中转站余额查询 / 满血官号挑选 / 备份迁移 / 用量统计 ====================
+
+def fetch_relay_balance(profile: Profile) -> dict[str, Any]:
+    """
+    兼容标准 OpenAI / OneAPI / NewAPI 余额查询接口：
+    1. GET {base}/dashboard/billing/subscription -> hard_limit_usd / system_hard_limit_usd
+    2. GET {base}/dashboard/billing/usage -> total_usage (单位: 美分)
+    """
+    if profile.mode == "official":
+        return {"ok": False, "supported": False}
+    base = profile.base_url.strip().rstrip("/")
+    key = profile.api_key.strip()
+    if not base or not key:
+        return {"ok": False, "supported": False, "error": "缺少 URL 或 Key"}
+
+    # 兼容末尾是否带 /v1
+    v1_base = base if base.endswith("/v1") else (base + "/v1")
+    headers = {
+        "Authorization": f"Bearer {key}",
+        "User-Agent": "codex-cli/0.180.0",
+        "Accept": "application/json",
+    }
+
+    def get_json(url: str) -> dict[str, Any]:
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=8) as r:
+            return json.loads(r.read().decode("utf-8", errors="replace"))
+
+    sub = None
+    for cand in (f"{v1_base}/dashboard/billing/subscription", f"{base}/dashboard/billing/subscription"):
+        try:
+            data = get_json(cand)
+            if isinstance(data, dict) and (
+                "hard_limit_usd" in data or "system_hard_limit_usd" in data or "soft_limit_usd" in data
+            ):
+                sub = data
+                break
+        except Exception:
+            continue
+
+    if not sub:
+        res = {
+            "ok": False,
+            "supported": False,
+            "fetched_at": datetime.datetime.now().strftime("%H:%M:%S"),
+            "label": "不支持查余额",
+        }
+        profile.last_balance = res
+        return res
+
+    total_usd = float(sub.get("hard_limit_usd") or sub.get("system_hard_limit_usd") or sub.get("soft_limit_usd") or 0)
+    used_usd = 0.0
+    today = datetime.date.today()
+    start = (today - datetime.timedelta(days=90)).isoformat()
+    end = (today + datetime.timedelta(days=1)).isoformat()
+    for cand in (
+        f"{v1_base}/dashboard/billing/usage?start_date={start}&end_date={end}",
+        f"{base}/dashboard/billing/usage?start_date={start}&end_date={end}",
+    ):
+        try:
+            u = get_json(cand)
+            if isinstance(u, dict) and "total_usage" in u:
+                used_usd = float(u.get("total_usage") or 0) / 100.0
+                break
+        except Exception:
+            continue
+
+    remaining = max(0.0, total_usd - used_usd)
+    is_unlimited = total_usd >= 100000
+    label = "无限额度" if is_unlimited else f"${remaining:.2f}"
+    res = {
+        "ok": True,
+        "supported": True,
+        "fetched_at": datetime.datetime.now().strftime("%H:%M:%S"),
+        "total_usd": round(total_usd, 2),
+        "used_usd": round(used_usd, 2),
+        "remaining_usd": round(remaining, 2),
+        "unlimited": is_unlimited,
+        "label": label,
+    }
+    profile.last_balance = res
+    return res
+
+
+def fetch_all_relay_balances(profiles: list[Profile]) -> dict[str, dict[str, Any]]:
+    """并发查询所有中转站的余额。"""
+    relays = [p for p in profiles if p.mode != "official" and p.base_url and p.api_key]
+    results: dict[str, dict[str, Any]] = {}
+    if not relays:
+        return results
+    with ThreadPoolExecutor(max_workers=min(6, len(relays))) as pool:
+        fmap = {pool.submit(fetch_relay_balance, p): p for p in relays}
+        for fut in as_completed(fmap):
+            p = fmap[fut]
+            try:
+                results[p.id] = fut.result()
+            except Exception as exc:
+                results[p.id] = {"ok": False, "supported": False, "error": str(exc)}
+    return results
+
+
+def pick_fullest_official_profile(profiles: list[Profile]) -> Profile | None:
+    """按实时 5h 余量 -> 7d 余量降序挑出当前最满血、未触顶的官方账号。"""
+    officials = [p for p in profiles if p.mode == "official"]
+    if not officials:
+        return None
+
+    def score(p: Profile) -> tuple[int, float, float]:
+        q = p.last_quota if isinstance(p.last_quota, dict) else {}
+        if not q.get("ok"):
+            return (0, -1.0, -1.0)
+        allowed = 0 if q.get("limit_reached") else 1
+        p5 = float((q.get("primary") or {}).get("remaining_percent") or 0.0)
+        p7 = float((q.get("secondary") or {}).get("remaining_percent") or 0.0)
+        return (allowed, p5, p7)
+
+    return max(officials, key=score)
+
+
+def export_backup_zip(
+    target_zip: Path,
+    profiles_path: Path = PROFILES_PATH,
+    accounts_dir: Path = ACCOUNTS_DIR,
+) -> dict[str, Any]:
+    """将全部配置（profiles.json + accounts/*.auth.json）打包为可迁移的 .zip 备份。"""
+    target_zip.parent.mkdir(parents=True, exist_ok=True)
+    count_acc = 0
+    with zipfile.ZipFile(target_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        if profiles_path.exists():
+            zf.write(profiles_path, arcname="profiles.json")
+        if accounts_dir.exists():
+            for af in accounts_dir.glob("*.auth.json"):
+                zf.write(af, arcname=f"accounts/{af.name}")
+                count_acc += 1
+        meta = {
+            "app": "CodexSwitcher",
+            "version": APP_VERSION,
+            "exported_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "accounts_count": count_acc,
+        }
+        zf.writestr("backup_meta.json", json.dumps(meta, ensure_ascii=False, indent=2))
+    return {"ok": True, "path": str(target_zip), "accounts_count": count_acc}
+
+
+def import_backup_zip(
+    source_zip: Path,
+    profiles_path: Path = PROFILES_PATH,
+    accounts_dir: Path = ACCOUNTS_DIR,
+) -> dict[str, Any]:
+    """从 .zip 备份无损导入全部官方账号与中转站配置（导入前自动备份当前旧配置）。"""
+    if not source_zip.exists():
+        raise FileNotFoundError("备份文件不存在")
+
+    with zipfile.ZipFile(source_zip, "r") as zf:
+        names = zf.namelist()
+        if "profiles.json" not in names:
+            raise ValueError("无效的备份包：缺少 profiles.json")
+        raw_profiles = zf.read("profiles.json").decode("utf-8")
+        parsed = json.loads(raw_profiles)
+        if not isinstance(parsed, dict) or "profiles" not in parsed:
+            raise ValueError("profiles.json 格式无效")
+
+        # 先备份当前旧文件
+        _backup_file(profiles_path, "before_import")
+        profiles_path.parent.mkdir(parents=True, exist_ok=True)
+        accounts_dir.mkdir(parents=True, exist_ok=True)
+
+        profiles_path.write_text(raw_profiles, encoding="utf-8")
+        acc_imported = 0
+        for name in names:
+            if name.startswith("accounts/") and name.endswith(".auth.json"):
+                fname = Path(name).name
+                (accounts_dir / fname).write_bytes(zf.read(name))
+                acc_imported += 1
+
+    profs = load_profiles(profiles_path)
+    off_cnt = sum(1 for p in profs if p.mode == "official")
+    rel_cnt = len(profs) - off_cnt
+    return {
+        "ok": True,
+        "official_count": off_cnt,
+        "relay_count": rel_cnt,
+        "accounts_files": acc_imported,
+        "message": f"导入成功：{off_cnt} 个官方账号、{rel_cnt} 个中转站已恢复。",
+    }
+
+
+def collect_usage_stats(codex_dir: Path = CODEX_DIR, days: int = 7) -> dict[str, Any]:
+    """
+    扫描本机 Codex 近 N 天会话日志（token_usage_record），统计：
+    - 今日总 Token、缓存命中率、请求数、输入/输出/思考 Token
+    - 近 7 天每日趋势（用于柱状图）
+    - 按模型消耗分布
+    """
+    now = datetime.datetime.now()
+    day_keys = [(now.date() - datetime.timedelta(days=i)).isoformat() for i in range(days - 1, -1, -1)]
+    daily: dict[str, dict[str, Any]] = {
+        dk: {"date": dk, "label": dk[5:], "requests": 0, "input": 0, "cached": 0, "output": 0, "reasoning": 0, "total": 0}
+        for dk in day_keys
+    }
+    models_map: dict[str, dict[str, Any]] = {}
+    seen_resp_ids: set[str] = set()
+
+    sessions_root = codex_dir / "sessions"
+    if sessions_root.exists():
+        for dk in day_keys:
+            y, m, d = dk.split("-")
+            day_dir = sessions_root / y / m / d
+            if not day_dir.exists():
+                continue
+            for fp in day_dir.glob("*.jsonl"):
+                try:
+                    with open(fp, encoding="utf-8", errors="ignore") as f:
+                        for line in f:
+                            if '"token_usage_record"' not in line:
+                                continue
+                            obj = json.loads(line)
+                            if obj.get("type") != "token_usage_record":
+                                continue
+                            pl = obj.get("payload") or {}
+                            rid = str(pl.get("response_id") or "")
+                            if rid:
+                                if rid in seen_resp_ids:
+                                    continue
+                                seen_resp_ids.add(rid)
+                            usage = pl.get("usage") or {}
+                            inp = int(usage.get("input_tokens") or 0)
+                            cached = int(usage.get("cached_input_tokens") or 0)
+                            out = int(usage.get("output_tokens") or 0)
+                            reas = int(usage.get("reasoning_output_tokens") or 0)
+                            tot = int(usage.get("total_tokens") or (inp + out))
+                            model_name = str(pl.get("model") or "unknown")
+
+                            bucket = daily[dk]
+                            bucket["requests"] += 1
+                            bucket["input"] += inp
+                            bucket["cached"] += cached
+                            bucket["output"] += out
+                            bucket["reasoning"] += reas
+                            bucket["total"] += tot
+
+                            mb = models_map.setdefault(
+                                model_name,
+                                {"model": model_name, "requests": 0, "input": 0, "cached": 0, "output": 0, "total": 0},
+                            )
+                            mb["requests"] += 1
+                            mb["input"] += inp
+                            mb["cached"] += cached
+                            mb["output"] += out
+                            mb["total"] += tot
+                except Exception:
+                    continue
+
+    today_key = day_keys[-1]
+    today_b = daily[today_key]
+    today_cache_rate = round((today_b["cached"] / today_b["input"] * 100.0), 1) if today_b["input"] > 0 else 0.0
+
+    total_7d_input = sum(x["input"] for x in daily.values())
+    total_7d_cached = sum(x["cached"] for x in daily.values())
+    total_7d_output = sum(x["output"] for x in daily.values())
+    total_7d_tokens = sum(x["total"] for x in daily.values())
+    total_7d_reqs = sum(x["requests"] for x in daily.values())
+    week_cache_rate = round((total_7d_cached / total_7d_input * 100.0), 1) if total_7d_input > 0 else 0.0
+
+    daily_list = []
+    for dk in day_keys:
+        b = daily[dk]
+        b["cache_rate"] = round((b["cached"] / b["input"] * 100.0), 1) if b["input"] > 0 else 0.0
+        daily_list.append(b)
+
+    models_list = sorted(models_map.values(), key=lambda x: x["total"], reverse=True)
+    for mb in models_list:
+        mb["share"] = round((mb["total"] / total_7d_tokens * 100.0), 1) if total_7d_tokens > 0 else 0.0
+        mb["cache_rate"] = round((mb["cached"] / mb["input"] * 100.0), 1) if mb["input"] > 0 else 0.0
+
+    return {
+        "ok": True,
+        "updated_at": now.strftime("%H:%M:%S"),
+        "today": {
+            "requests": today_b["requests"],
+            "input": today_b["input"],
+            "cached": today_b["cached"],
+            "output": today_b["output"],
+            "reasoning": today_b["reasoning"],
+            "total": today_b["total"],
+            "cache_rate": today_cache_rate,
+        },
+        "week": {
+            "requests": total_7d_reqs,
+            "input": total_7d_input,
+            "cached": total_7d_cached,
+            "output": total_7d_output,
+            "total": total_7d_tokens,
+            "cache_rate": week_cache_rate,
+        },
+        "daily": daily_list,
+        "models": models_list[:8],
+    }
 
 
 # ==================== 自动检测更新与安装包下载（零 API 限流） ====================

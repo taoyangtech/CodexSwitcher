@@ -1,16 +1,18 @@
 # -*- coding: utf-8 -*-
 """
 Codex Switcher 现代桌面客户端（app.py）
-基于 Windows 原生 WebView2（pywebview），支持官方账号浏览器 OAuth 添加/导入、实时额度与多模型勾选。
+基于 Windows 原生 WebView2（pywebview）+ 原生 Win32 单实例锁与系统托盘。
 """
 
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import traceback
 import webbrowser
@@ -33,42 +35,58 @@ from switcher_core import (
     ACCOUNTS_DIR,
     APP_DIR,
     APP_VERSION,
+    AppSettings,
     CATALOGS_DIR,
     CODEX_DIR,
     DATA_DIR,
     DEFAULT_ENABLED_MODELS,
+    PROFILES_PATH,
     Profile,
     _dedupe_models,
     apply_profile,
     auto_heal_proxy_if_needed,
     check_for_updates,
+    collect_usage_stats,
     download_installer_exe,
     ensure_proxy_daemon,
+    export_backup_zip,
     fetch_all_official_quotas,
+    fetch_all_relay_balances,
     fetch_official_quota,
+    fetch_relay_balance,
     fetch_remote_models,
     find_codex_executable,
     get_builtin_model_pool,
-    get_proxy_health,
+    import_backup_zip,
     inspect_current_state,
     load_profiles,
+    load_settings,
+    pick_fullest_official_profile,
     probe_relay,
     register_official_auth_dict,
     restart_codex_desktop,
     save_profiles,
     stop_proxy_daemon,
 )
+from tray_win32 import Win32TrayIcon, acquire_single_instance, focus_existing_window
 
 UI_HTML_PATH = APP_DIR / "ui" / "index.html"
+ICON_PATH = APP_DIR / "assets" / "icon.ico"
 
 
 class SwitcherApi:
     """暴露给前端 WebView JS 调用的本地原生桥接 API。"""
 
     def __init__(self) -> None:
-        auto_heal_proxy_if_needed(CODEX_DIR, DATA_DIR)
+        self.settings: AppSettings = load_settings()
         self.profiles: list[Profile] = load_profiles()
         self._login_proc: subprocess.Popen[str] | None = None
+        self._force_exit: bool = False
+        self._tray: Win32TrayIcon | None = None
+
+        # 若全局开启了 Priority 转发且当前配置正指向本地转发端口，自动拉起保活
+        if self.settings.global_force_priority_proxy:
+            auto_heal_proxy_if_needed(CODEX_DIR, DATA_DIR)
 
     def _find(self, pid: str) -> Profile | None:
         for p in self.profiles:
@@ -76,15 +94,71 @@ class SwitcherApi:
                 return p
         return None
 
+    def _persist(self) -> None:
+        save_profiles(self.profiles, PROFILES_PATH, self.settings)
+
     def get_bootstrap(self) -> dict[str, Any]:
+        self.settings = load_settings()
         self.profiles = load_profiles()
         live = inspect_current_state(self.profiles, CODEX_DIR)
         return {
             "version": APP_VERSION,
+            "settings": asdict(self.settings),
             "profiles": [asdict(p) for p in self.profiles],
             "live": live,
             "builtin_models": get_builtin_model_pool(CODEX_DIR),
         }
+
+    def update_settings(self, patch: dict[str, Any]) -> dict[str, Any]:
+        """更新全局设置；若切换 global_force_priority_proxy 则立刻实时同步当前中转线路。"""
+        try:
+            old_proxy = self.settings.global_force_priority_proxy
+            if "global_force_priority_proxy" in patch:
+                self.settings.global_force_priority_proxy = bool(patch["global_force_priority_proxy"])
+            if "auto_restart_codex" in patch:
+                self.settings.auto_restart_codex = bool(patch["auto_restart_codex"])
+            if "minimize_to_tray" in patch:
+                self.settings.minimize_to_tray = bool(patch["minimize_to_tray"])
+            self._persist()
+
+            msg = "全局设置已更新"
+            if old_proxy != self.settings.global_force_priority_proxy:
+                live = inspect_current_state(self.profiles, CODEX_DIR)
+                active_p = self._find(live.get("active_profile_id", ""))
+                if not self.settings.global_force_priority_proxy:
+                    # 关闭全局转发：若当前正用中转站，立刻恢复直连并停掉本地转发进程
+                    if active_p and active_p.mode != "official":
+                        apply_profile(
+                            active_p,
+                            self.profiles,
+                            CODEX_DIR,
+                            ACCOUNTS_DIR,
+                            CATALOGS_DIR,
+                            global_force_proxy=False,
+                            auto_restart=False,
+                        )
+                        msg = "已关闭全局 Priority 转发，当前中转站已恢复直连"
+                    else:
+                        stop_proxy_daemon(DATA_DIR, DEFAULT_PROXY_PORT)
+                        msg = "已关闭全局 Priority 转发"
+                else:
+                    # 开启全局转发：若当前正用中转站且通道非 default，立刻接入转发
+                    if active_p and active_p.mode != "official":
+                        apply_profile(
+                            active_p,
+                            self.profiles,
+                            CODEX_DIR,
+                            ACCOUNTS_DIR,
+                            CATALOGS_DIR,
+                            global_force_proxy=True,
+                            auto_restart=False,
+                        )
+                        msg = "已开启全局 Priority 转发（重启 Codex 生效）"
+                    else:
+                        msg = "已开启全局 Priority 转发（切到中转站时自动启用）"
+            return {"ok": True, "settings": asdict(self.settings), "message": msg}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
 
     def save_profile(self, payload: dict[str, Any]) -> dict[str, Any]:
         try:
@@ -98,7 +172,6 @@ class SwitcherApi:
                 target.base_url = str(payload.get("base_url") or "").strip()
                 target.api_key = str(payload.get("api_key") or "").strip()
                 target.supports_websockets = bool(payload.get("supports_websockets", True))
-                target.force_priority_proxy = bool(payload.get("force_priority_proxy", False))
 
             default_model = str(payload.get("model") or "gpt-6.3-astra").strip()
             enabled_models = payload.get("enabled_models")
@@ -117,8 +190,17 @@ class SwitcherApi:
             target.model = default_model or target.enabled_models[0]
             target.reasoning_effort = str(payload.get("reasoning_effort") or "high").strip()
             target.service_tier = str(payload.get("service_tier") or "fast").strip()
+
+            # 折叠高级参数解析
+            cw_raw = str(payload.get("context_window") or "").strip()
+            target.context_window = int(cw_raw) if cw_raw.isdigit() and int(cw_raw) > 0 else None
+            ac_raw = str(payload.get("auto_compact_limit") or "").strip()
+            target.auto_compact_limit = int(ac_raw) if ac_raw.isdigit() and int(ac_raw) > 0 else None
+            rs_raw = str(payload.get("reasoning_summary") or "").strip()
+            target.reasoning_summary = rs_raw if rs_raw in ("", "auto", "detailed", "concise", "none") else ""
+
             target.notes = str(payload.get("notes") or "").strip()
-            save_profiles(self.profiles)
+            self._persist()
             return {"ok": True}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
@@ -131,8 +213,21 @@ class SwitcherApi:
         if not target:
             return {"ok": False, "error": "未找到目标配置"}
         try:
-            res = apply_profile(target, self.profiles, CODEX_DIR, ACCOUNTS_DIR, CATALOGS_DIR)
-            return {"ok": True, "logs": res.get("logs", [])}
+            res = apply_profile(
+                target,
+                self.profiles,
+                CODEX_DIR,
+                ACCOUNTS_DIR,
+                CATALOGS_DIR,
+                global_force_proxy=self.settings.global_force_priority_proxy,
+                auto_restart=self.settings.auto_restart_codex,
+            )
+            return {
+                "ok": True,
+                "restarted": res.get("restarted", False),
+                "restart_msg": res.get("restart_msg", ""),
+                "logs": res.get("logs", []),
+            }
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
@@ -141,8 +236,54 @@ class SwitcherApi:
         if not target:
             return {"ok": False, "error": "未找到目标配置"}
         try:
-            res = apply_profile(target, self.profiles, CODEX_DIR, ACCOUNTS_DIR, CATALOGS_DIR)
-            return {"ok": True, "name": target.name, "logs": res.get("logs", [])}
+            res = apply_profile(
+                target,
+                self.profiles,
+                CODEX_DIR,
+                ACCOUNTS_DIR,
+                CATALOGS_DIR,
+                global_force_proxy=self.settings.global_force_priority_proxy,
+                auto_restart=self.settings.auto_restart_codex,
+            )
+            return {
+                "ok": True,
+                "name": target.name,
+                "restarted": res.get("restarted", False),
+                "logs": res.get("logs", []),
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def switch_fullest_official(self, refresh_first: bool = True) -> dict[str, Any]:
+        """自动刷新官方额度后，一键切换到剩余额度最满的官方账号。"""
+        officials = [p for p in self.profiles if p.mode == "official"]
+        if not officials:
+            return {"ok": False, "error": "当前没有已添加的官方账号"}
+        if refresh_first:
+            fetch_all_official_quotas(self.profiles, ACCOUNTS_DIR, CODEX_DIR)
+            self._persist()
+        best = pick_fullest_official_profile(self.profiles)
+        if not best:
+            return {"ok": False, "error": "未找到可用官方账号"}
+        try:
+            res = apply_profile(
+                best,
+                self.profiles,
+                CODEX_DIR,
+                ACCOUNTS_DIR,
+                CATALOGS_DIR,
+                global_force_proxy=self.settings.global_force_priority_proxy,
+                auto_restart=self.settings.auto_restart_codex,
+            )
+            p5 = ((best.last_quota or {}).get("primary") or {}).get("remaining_percent")
+            suffix = f"（5h 余量 {p5}%）" if p5 is not None else ""
+            return {
+                "ok": True,
+                "id": best.id,
+                "name": best.name,
+                "restarted": res.get("restarted", False),
+                "message": f"已切换到最满官方号：{best.name}{suffix}",
+            }
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
@@ -162,11 +303,10 @@ class SwitcherApi:
             notes="",
         )
         self.profiles.append(p)
-        save_profiles(self.profiles)
+        self._persist()
         return {"ok": True, "id": new_id}
 
     def start_official_browser_login(self, custom_name: str = "") -> dict[str, Any]:
-        """在隔离的临时 CODEX_HOME 中调用官方 codex.exe login 完成浏览器 OAuth 登录并入库。"""
         codex_exe = find_codex_executable()
         if not codex_exe:
             return {"ok": False, "error": "未在本机找到 codex.exe，请改用导入 auth.json"}
@@ -194,7 +334,7 @@ class SwitcherApi:
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
             try:
-                out, err = self._login_proc.communicate(timeout=180)
+                self._login_proc.communicate(timeout=180)
             except subprocess.TimeoutExpired:
                 self._login_proc.kill()
                 return {"ok": False, "error": "登录超时（超过 3 分钟）"}
@@ -205,16 +345,14 @@ class SwitcherApi:
         auth_file = tmp_home / "auth.json"
         if not auth_file.exists():
             shutil.rmtree(tmp_home, ignore_errors=True)
-            if rc != 0:
-                return {"ok": False, "error": "已取消或登录未完成"}
-            return {"ok": False, "error": "未生成 auth.json，请重试"}
+            return {"ok": False, "error": "已取消或登录未完成" if rc != 0 else "未生成 auth.json，请重试"}
 
         try:
             auth_obj = json.loads(auth_file.read_text(encoding="utf-8"))
             self.profiles, new_p, msg = register_official_auth_dict(
                 self.profiles, auth_obj, custom_name=custom_name
             )
-            save_profiles(self.profiles)
+            self._persist()
             return {"ok": True, "id": new_p.id, "message": msg}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
@@ -236,7 +374,7 @@ class SwitcherApi:
             self.profiles, new_p, msg = register_official_auth_dict(
                 self.profiles, auth_obj, custom_name=custom_name
             )
-            save_profiles(self.profiles)
+            self._persist()
             return {"ok": True, "id": new_p.id, "message": msg}
         except json.JSONDecodeError:
             return {"ok": False, "error": "JSON 格式无效，请检查粘贴的内容"}
@@ -263,8 +401,7 @@ class SwitcherApi:
         if not auth_path.exists():
             return {"ok": False, "error": "未找到当前 Codex 的 auth.json"}
         try:
-            raw_text = auth_path.read_text(encoding="utf-8")
-            return self.import_official_auth_json(raw_text, custom_name=custom_name)
+            return self.import_official_auth_json(auth_path.read_text(encoding="utf-8"), custom_name=custom_name)
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
@@ -285,11 +422,13 @@ class SwitcherApi:
             reasoning_effort=src.reasoning_effort,
             service_tier=src.service_tier,
             supports_websockets=src.supports_websockets,
-            force_priority_proxy=src.force_priority_proxy,
+            context_window=src.context_window,
+            auto_compact_limit=src.auto_compact_limit,
+            reasoning_summary=src.reasoning_summary,
             notes=src.notes,
         )
         self.profiles.append(copy_p)
-        save_profiles(self.profiles)
+        self._persist()
         return {"ok": True, "id": new_id}
 
     def delete_profile(self, pid: str) -> dict[str, Any]:
@@ -299,19 +438,15 @@ class SwitcherApi:
         self.profiles = [p for p in self.profiles if p.id != pid]
         if len(self.profiles) == before:
             return {"ok": False, "error": "未找到要删除的配置"}
-        save_profiles(self.profiles)
+        self._persist()
         return {"ok": True}
 
     def refresh_all_quotas(self) -> dict[str, Any]:
         try:
             results = fetch_all_official_quotas(self.profiles, ACCOUNTS_DIR, CODEX_DIR)
-            save_profiles(self.profiles)
+            self._persist()
             ok_cnt = sum(1 for v in results.values() if v.get("ok"))
-            return {
-                "ok": True,
-                "quotas": results,
-                "message": f"已刷新 {ok_cnt}/{len(results)} 个官方账号额度",
-            }
+            return {"ok": True, "quotas": results, "message": f"已刷新 {ok_cnt}/{len(results)} 个官方账号额度"}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
@@ -321,8 +456,21 @@ class SwitcherApi:
             return {"ok": False, "error": "未找到账号"}
         try:
             q = fetch_official_quota(target, ACCOUNTS_DIR, CODEX_DIR)
-            save_profiles(self.profiles)
+            self._persist()
             return {"ok": bool(q.get("ok")), "quota": q, "error": q.get("error", "")}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def refresh_all_balances(self) -> dict[str, Any]:
+        try:
+            results = fetch_all_relay_balances(self.profiles)
+            self._persist()
+            ok_cnt = sum(1 for v in results.values() if v.get("ok"))
+            return {
+                "ok": True,
+                "balances": results,
+                "message": f"已查询余额：{ok_cnt}/{len(results)} 个中转站支持标准余额接口",
+            }
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
@@ -337,11 +485,11 @@ class SwitcherApi:
             if target.mode == "official":
                 pool = get_builtin_model_pool(CODEX_DIR)
                 target.available_models = pool
-                save_profiles(self.profiles)
+                self._persist()
                 return {"ok": True, "models": pool, "chat_models": pool, "count": len(pool)}
             res = fetch_remote_models(target.base_url, target.api_key)
             target.available_models = res["all_models"]
-            save_profiles(self.profiles)
+            self._persist()
             return {
                 "ok": True,
                 "models": res["all_models"],
@@ -368,10 +516,54 @@ class SwitcherApi:
             target.last_probe = probe_res
             if probe_res.get("models_list"):
                 target.available_models = _dedupe_models(probe_res["models_list"])
-            save_profiles(self.profiles)
-            return {"ok": True, "probe": probe_res}
+            # 体检时顺带尝试查一次余额
+            fetch_relay_balance(target)
+            self._persist()
+            return {"ok": True, "probe": probe_res, "balance": target.last_balance}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
+
+    def get_usage_stats(self) -> dict[str, Any]:
+        try:
+            return collect_usage_stats(CODEX_DIR, days=7)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def export_backup(self) -> dict[str, Any]:
+        try:
+            win = webview.windows[0]
+            default_name = f"CodexSwitcher-backup-{datetime.datetime.now().strftime('%Y%m%d-%H%M')}.zip"
+            dst = win.create_file_dialog(
+                webview.SAVE_DIALOG,
+                save_filename=default_name,
+                file_types=("备份压缩包 (*.zip)",),
+            )
+            if not dst:
+                return {"ok": False, "cancelled": True}
+            target_path = Path(dst if isinstance(dst, str) else dst[0])
+            if target_path.suffix.lower() != ".zip":
+                target_path = target_path.with_suffix(".zip")
+            res = export_backup_zip(target_path, PROFILES_PATH, ACCOUNTS_DIR)
+            return {"ok": True, "message": f"已导出备份至：{target_path.name}"}
+        except Exception as exc:
+            return {"ok": False, "error": f"导出失败：{exc}"}
+
+    def import_backup(self) -> dict[str, Any]:
+        try:
+            win = webview.windows[0]
+            paths = win.create_file_dialog(
+                webview.OPEN_DIALOG,
+                allow_multiple=False,
+                file_types=("备份压缩包 (*.zip)",),
+            )
+            if not paths:
+                return {"ok": False, "cancelled": True}
+            res = import_backup_zip(Path(paths[0]), PROFILES_PATH, ACCOUNTS_DIR)
+            self.settings = load_settings()
+            self.profiles = load_profiles()
+            return res
+        except Exception as exc:
+            return {"ok": False, "error": f"导入失败：{exc}"}
 
     def restart_codex(self) -> dict[str, Any]:
         ok, msg = restart_codex_desktop()
@@ -380,7 +572,7 @@ class SwitcherApi:
     def start_local_proxy(self) -> dict[str, Any]:
         st = load_proxy_state(DATA_DIR)
         if not st.get("upstream_base_url"):
-            return {"ok": False, "message": "未找到已配置的中转上游，请先选中中转站并点击一键切换"}
+            return {"ok": False, "message": "请先选中中转站并点击切换"}
         ok, msg = ensure_proxy_daemon(
             upstream_base_url=str(st["upstream_base_url"]),
             force_service_tier=str(st.get("force_service_tier") or "priority"),
@@ -399,23 +591,17 @@ class SwitcherApi:
         return {"ok": False, "error": "无效链接"}
 
     def download_and_run_update(self, setup_url: str, setup_name: str) -> dict[str, Any]:
-        """下载最新 x64 Setup.exe 并启动安装向导，随后退出当前窗口。"""
         try:
             exe_path = download_installer_exe(setup_url, setup_name)
             subprocess.Popen(
                 [str(exe_path)],
                 creationflags=getattr(subprocess, "DETACHED_PROCESS", 0),
             )
-            # 延迟短暂时间让前端收到返回后再关闭主窗口，避免文件占用
-            import threading
+            self._force_exit = True
 
             def _delayed_exit() -> None:
                 time.sleep(0.8)
-                try:
-                    if webview.windows:
-                        webview.windows[0].destroy()
-                except Exception:
-                    os._exit(0)
+                self._do_real_exit()
 
             threading.Thread(target=_delayed_exit, daemon=True).start()
             return {"ok": True, "path": str(exe_path), "message": "安装包已启动，正在退出当前窗口以完成升级"}
@@ -423,7 +609,6 @@ class SwitcherApi:
             return {"ok": False, "error": f"下载失败：{exc}"}
 
     def git_pull_update(self) -> dict[str, Any]:
-        """源码运行模式下，一键通过 git pull 拉取最新代码。"""
         if getattr(sys, "frozen", False):
             return {"ok": False, "error": "当前为安装版，请使用「下载并安装」"}
         repo_dir = Path(__file__).resolve().parent
@@ -449,20 +634,96 @@ class SwitcherApi:
         os.startfile(str(CODEX_DIR))
         return {"ok": True}
 
+    def quit_app(self) -> dict[str, Any]:
+        self._force_exit = True
+        threading.Thread(target=self._do_real_exit, daemon=True).start()
+        return {"ok": True}
+
+    def _do_real_exit(self) -> None:
+        if self._tray:
+            self._tray.stop()
+        try:
+            if webview.windows:
+                webview.windows[0].destroy()
+        except Exception:
+            pass
+        os._exit(0)
+
 
 def main() -> None:
     try:
+        # 单实例防多开：若已有运行中的窗口，直接置顶唤起并退出
+        if not acquire_single_instance(title_prefix="Codex Switcher"):
+            return
+
         api = SwitcherApi()
         html_content = UI_HTML_PATH.read_text(encoding="utf-8")
-        webview.create_window(
+        window = webview.create_window(
             title=f"Codex Switcher v{APP_VERSION}",
             html=html_content,
             js_api=api,
-            width=1200,
-            height=800,
-            min_size=(1000, 680),
+            width=1240,
+            height=820,
+            min_size=(1040, 700),
             background_color="#070a11",
         )
+
+        # 点窗口右上角 × 时，若启用了「最小化到托盘」，则隐藏至托盘不退出
+        def _on_closing() -> bool:
+            if not api._force_exit and api.settings.minimize_to_tray:
+                try:
+                    window.hide()
+                except Exception:
+                    pass
+                return False
+            if api._tray:
+                api._tray.stop()
+            return True
+
+        window.events.closing += _on_closing
+
+        def _show_win() -> None:
+            try:
+                window.show()
+                window.restore()
+            except Exception:
+                pass
+            focus_existing_window("Codex Switcher")
+
+        def _tray_snapshot() -> dict[str, Any]:
+            live = inspect_current_state(api.profiles, CODEX_DIR)
+            return {
+                "profiles": [asdict(p) for p in api.profiles],
+                "active_id": live.get("active_profile_id", ""),
+            }
+
+        def _tray_switch(pid: str) -> None:
+            api.quick_apply(pid)
+            try:
+                window.evaluate_js("refreshAll(true)")
+            except Exception:
+                pass
+
+        def _tray_fullest() -> None:
+            api.switch_fullest_official(refresh_first=True)
+            try:
+                window.evaluate_js("refreshAll(true)")
+            except Exception:
+                pass
+
+        tray = Win32TrayIcon(
+            icon_path=ICON_PATH,
+            tooltip=f"Codex Switcher v{APP_VERSION}",
+            on_show=_show_win,
+            on_switch_profile=_tray_switch,
+            on_switch_fullest=_tray_fullest,
+            on_restart_codex=lambda: restart_codex_desktop(),
+            on_quit=api._do_real_exit,
+            get_menu_snapshot=_tray_snapshot,
+        )
+        api._tray = tray
+        tray.start()
+
         webview.start(debug=False)
     except Exception:
         DATA_DIR.mkdir(parents=True, exist_ok=True)

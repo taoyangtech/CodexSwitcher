@@ -1030,75 +1030,206 @@
       gap: 10px;
     }
 
-    /* 模型多选矩阵卡 */
+    /* 模型分组列表管理器（100+ 模型同样清晰有序） */
     .model-search-row {
       display: flex;
       gap: 6px;
-      margin-bottom: 10px;
+      margin-bottom: 9px;
     }
-    .model-cloud {
+    .model-filter-bar {
       display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
       flex-wrap: wrap;
-      align-content: flex-start;
-      gap: 6px;
-      flex: 1;
-      max-height: 340px;
-      overflow-y: auto;
-      padding: 2px 2px 4px;
     }
-    .m-chip {
+    .mf-tabs {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      gap: 2px;
+    }
+    .mf-tab {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      height: 30px;
+      gap: 4px;
+      height: 24px;
       padding: 0 9px;
-      border-radius: 8px;
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-input);
+      border: none;
+      border-radius: 6px;
+      background: transparent;
       color: var(--text-secondary);
-      font-family: var(--font-mono);
       font-size: 11.5px;
+      font-weight: 500;
       cursor: pointer;
       transition: all 130ms var(--ease);
     }
-    .m-chip:hover { border-color: var(--border-strong); color: var(--text-primary); }
-    .m-chip.checked {
+    .mf-tab:hover { color: var(--text-primary); }
+    .mf-tab.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    }
+    .mf-cnt {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+    .mf-default-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      max-width: 210px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .model-list-viewport {
+      height: 300px;
+      overflow-y: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+    }
+    .m-group { border-bottom: 1px solid var(--border-subtle); }
+    .m-group:last-child { border-bottom: none; }
+    .m-group-hd {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      height: 31px;
+      padding: 0 10px;
       background: var(--bg-surface-2);
-      border-color: var(--border-strong);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .m-group.collapsed .m-group-hd { border-bottom: none; }
+    .m-group-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .m-group-chev {
+      color: var(--text-muted);
+      display: inline-flex;
+      transition: transform 140ms var(--ease);
+    }
+    .m-group.collapsed .m-group-chev { transform: rotate(-90deg); }
+    .m-group-name {
+      font-size: 11.5px;
+      font-weight: 600;
       color: var(--text-primary);
     }
-    .m-chip.is-default {
-      border-color: var(--amber-border);
-      background: var(--amber-soft);
-      color: var(--text-primary);
+    .m-group-stat {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+    .m-group-act {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 120ms var(--ease);
+    }
+    .m-group-act:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .m-group-body { display: flex; flex-direction: column; }
+    .m-group.collapsed .m-group-body { display: none; }
+
+    .m-row {
+      height: 34px;
+      padding: 0 10px 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border-subtle);
+      transition: background 110ms var(--ease);
+    }
+    .m-row:last-child { border-bottom: none; }
+    .m-row:hover { background: var(--bg-hover); }
+    .m-row.is-default { background: var(--amber-soft); }
+    .m-row-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
     }
     .m-check {
-      width: 14px;
-      height: 14px;
+      width: 15px;
+      height: 15px;
       border-radius: 4px;
-      border: 1px solid var(--border-strong);
+      border: 1.5px solid var(--border-strong);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       color: transparent;
       flex-shrink: 0;
+      transition: all 120ms var(--ease);
     }
-    .m-chip.checked .m-check {
+    .m-row.checked .m-check {
       background: var(--cta-bg);
       border-color: var(--cta-bg);
       color: var(--cta-text);
     }
-    .m-star {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      cursor: pointer;
-      padding: 0 2px;
+    .m-slug {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .m-row.checked .m-slug { color: var(--text-primary); font-weight: 500; }
+    .m-def-badge {
       display: inline-flex;
       align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      color: var(--amber);
+      font-size: 10.5px;
+      font-weight: 600;
+      flex-shrink: 0;
     }
-    .m-chip.is-default .m-star { color: var(--amber); }
-    .m-star:hover { color: var(--amber); }
+    .m-set-def {
+      opacity: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 10.5px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 120ms var(--ease);
+    }
+    .m-row:hover .m-set-def { opacity: 1; }
+    .m-set-def:hover { border-color: var(--amber-border); color: var(--amber); }
 
     /* ==================== 用量看板独立视图 ==================== */
     .kpi-grid {
@@ -1669,16 +1800,16 @@
                 </div>
               </div>
 
-              <!-- 右卡：模型多选矩阵 -->
+              <!-- 右卡：分组模型管理器 -->
               <div class="surface-card model-card-flex">
-                <div class="card-hd">
+                <div class="card-hd" style="margin-bottom:10px;">
                   <div class="card-title">
                     <span>启用模型</span>
                     <span class="badge tabular" id="mpCountBadge">0 已选</span>
                   </div>
                   <div style="display:flex; gap:5px;">
                     <button type="button" class="btn btn-sm" id="btnFetchModels" onclick="fetchModelsForCurrent()">拉取模型</button>
-                    <button type="button" class="btn btn-ghost btn-sm" onclick="selectAllChatModels()">全选</button>
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="selectAllChatModels()">全选对话</button>
                     <button type="button" class="btn btn-ghost btn-sm" onclick="keepOnlyDefaultModel()">仅默认</button>
                   </div>
                 </div>
@@ -1688,17 +1819,25 @@
                     <span class="input-icon-left">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     </span>
-                    <input type="text" id="fldCustomModel" class="mono" style="padding-left:30px; padding-right:48px;" placeholder="筛选模型或输入新模型名..." oninput="onModelFilterInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomModel();}" />
+                    <input type="text" id="fldCustomModel" class="mono" style="padding-left:30px; padding-right:48px;" placeholder="搜索模型（支持多关键词）或回车添加..." oninput="onModelFilterInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomModel();}" />
                     <button type="button" class="input-btn-right hidden" id="btnClearFilter" onclick="clearModelFilter()">清空</button>
                   </div>
                   <button type="button" class="btn btn-sm" style="height:35px;" onclick="addCustomModel()">添加</button>
                 </div>
 
-                <div style="font-size:11px; color:var(--text-muted); margin-bottom:9px; font-family:var(--font-mono);">
-                  默认主模型：<span id="mpDefault" style="color:var(--text-primary); font-weight:600;">—</span>
+                <div class="model-filter-bar">
+                  <div class="mf-tabs">
+                    <button type="button" class="mf-tab active" id="mfTabChat" onclick="setModelTab('chat')">对话 <span class="mf-cnt tabular" id="mfCntChat">0</span></button>
+                    <button type="button" class="mf-tab" id="mfTabSelected" onclick="setModelTab('selected')">已选 <span class="mf-cnt tabular" id="mfCntSelected">0</span></button>
+                    <button type="button" class="mf-tab" id="mfTabAll" onclick="setModelTab('all')">全部 <span class="mf-cnt tabular" id="mfCntAll">0</span></button>
+                  </div>
+                  <div class="mf-default-pill" title="当前默认主模型">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="var(--amber)" stroke="var(--amber)" stroke-width="2" style="flex-shrink:0;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                    <span id="mpDefault" style="color:var(--text-primary); font-weight:600; overflow:hidden; text-overflow:ellipsis;">—</span>
+                  </div>
                 </div>
 
-                <div class="model-cloud" id="modelChips"></div>
+                <div class="model-list-viewport" id="modelChips"></div>
               </div>
             </section>
           </div>
@@ -1867,6 +2006,8 @@
     let formEnabledModels = [];
     let formPoolModels = [];
     let formModelFilter = "";
+    let formModelTab = "chat"; // chat | selected | all
+    let collapsedModelGroups = new Set(["media"]);
 
     const RING_CIRCUMFERENCE = 2 * Math.PI * 30; // 188.495
 
@@ -2189,6 +2330,55 @@
       }
     }
 
+    function isMediaOrNonChatModel(slug) {
+      return /(image|embedding|whisper|tts|dall-e|moderation|audio|rerank|transcribe|sora|flux|midjourney|mj-|stable-diffusion|sdxl|kling|veo)/i.test(slug);
+    }
+
+    function classifyModelGroup(slug) {
+      const s = String(slug || "").toLowerCase();
+      if (isMediaOrNonChatModel(s)) return { key: "media", label: "绘图 / 音频 / 嵌入", order: 90 };
+      if (/^(gpt|o1|o3|o4|chatgpt|codex)/.test(s) || s.includes("openai/") || s.includes("gpt-")) return { key: "openai", label: "OpenAI / GPT", order: 10 };
+      if (s.includes("claude")) return { key: "claude", label: "Claude", order: 20 };
+      if (s.includes("gemini") || s.includes("gemma")) return { key: "gemini", label: "Gemini", order: 30 };
+      if (s.includes("deepseek")) return { key: "deepseek", label: "DeepSeek", order: 40 };
+      if (s.includes("qwen") || s.includes("qwq")) return { key: "qwen", label: "Qwen 通义", order: 50 };
+      if (s.includes("grok")) return { key: "grok", label: "Grok", order: 60 };
+      if (s.includes("glm") || s.includes("kimi") || s.includes("moonshot") || s.includes("minimax") || s.includes("doubao")) return { key: "cn", label: "国产大模型", order: 70 };
+      return { key: "other", label: "其他对话模型", order: 80 };
+    }
+
+    function setModelTab(tab) {
+      formModelTab = tab;
+      renderModelChips();
+    }
+
+    function toggleModelGroup(gKey) {
+      if (collapsedModelGroups.has(gKey)) collapsedModelGroups.delete(gKey);
+      else collapsedModelGroups.add(gKey);
+      renderModelChips();
+    }
+
+    function toggleGroupSelection(gKey) {
+      const allPool = getBaseModelPool();
+      const groupModels = allPool.filter(m => classifyModelGroup(m).key === gKey);
+      if (!groupModels.length) return;
+      const enabledSet = new Set(formEnabledModels);
+      const allChecked = groupModels.every(m => enabledSet.has(m));
+      if (allChecked) {
+        const remain = formEnabledModels.filter(m => !groupModels.includes(m));
+        if (!remain.length) {
+          formEnabledModels = [formDefaultModel || groupModels[0]];
+          toast("至少保留 1 个默认模型", "info");
+        } else {
+          formEnabledModels = remain;
+          if (!formEnabledModels.includes(formDefaultModel)) formDefaultModel = formEnabledModels[0];
+        }
+      } else {
+        formEnabledModels = dedupe([...formEnabledModels, ...groupModels]);
+      }
+      renderModelChips();
+    }
+
     function onModelFilterInput() {
       formModelFilter = document.getElementById("fldCustomModel").value.trim();
       document.getElementById("btnClearFilter").classList.toggle("hidden", !formModelFilter);
@@ -2202,13 +2392,17 @@
       renderModelChips();
     }
 
-    function getFilteredModelPool() {
+    function getBaseModelPool() {
       const p = getSelectedProfile();
       const isOff = !p || p.mode === "official";
       const basePool = isOff
         ? [formDefaultModel, ...formEnabledModels, ...formPoolModels, ...state.builtinModels]
         : (formPoolModels.length ? [...formPoolModels, ...formEnabledModels, formDefaultModel] : [formDefaultModel, ...formEnabledModels]);
-      const pool = dedupe(basePool);
+      return dedupe(basePool);
+    }
+
+    function getFilteredModelPool() {
+      const pool = getBaseModelPool();
       if (!formModelFilter) return pool;
       const terms = formModelFilter.toLowerCase().split(/\s+/).filter(Boolean);
       return pool.filter(slug => terms.every(t => slug.toLowerCase().includes(t)));
@@ -2217,26 +2411,97 @@
     function renderModelChips() {
       const container = document.getElementById("modelChips");
       const enabledSet = new Set(formEnabledModels);
-      const visiblePool = getFilteredModelPool();
+      const fullPool = getBaseModelPool();
+      const chatPool = fullPool.filter(m => !isMediaOrNonChatModel(m) || enabledSet.has(m));
+      const selectedPool = fullPool.filter(m => enabledSet.has(m));
+
       document.getElementById("mpCountBadge").textContent = `${formEnabledModels.length} 已选`;
       document.getElementById("mpDefault").textContent = formDefaultModel || "未设置";
+      document.getElementById("mfCntChat").textContent = chatPool.length;
+      document.getElementById("mfCntSelected").textContent = selectedPool.length;
+      document.getElementById("mfCntAll").textContent = fullPool.length;
+
+      document.getElementById("mfTabChat").classList.toggle("active", formModelTab === "chat");
+      document.getElementById("mfTabSelected").classList.toggle("active", formModelTab === "selected");
+      document.getElementById("mfTabAll").classList.toggle("active", formModelTab === "all");
+
+      // 有搜索关键词时跨全量池即时检索，防止漏找
+      let visiblePool = formModelFilter
+        ? fullPool
+        : (formModelTab === "selected" ? selectedPool : (formModelTab === "chat" ? chatPool : fullPool));
+
+      if (formModelFilter) {
+        const terms = formModelFilter.toLowerCase().split(/\s+/).filter(Boolean);
+        visiblePool = visiblePool.filter(slug => terms.every(t => slug.toLowerCase().includes(t)));
+      }
+
       if (!visiblePool.length) {
-        container.innerHTML = `<div style="padding:10px 4px; font-size:12px; color:var(--text-muted);">无匹配模型，回车或点「添加」新增自定义模型</div>`;
+        container.innerHTML = `<div style="padding:26px 14px; text-align:center; font-size:12px; color:var(--text-muted);">无匹配模型，按回车或点右上「添加」新增自定义模型</div>`;
         return;
       }
-      container.innerHTML = visiblePool.map(slug => {
-        const checked = enabledSet.has(slug);
-        const isDef = slug === formDefaultModel;
-        const safe = escapeHtml(slug);
+
+      // 按厂商/类型分组，组内默认主模型排首位，已选排未选前
+      const groupsMap = new Map();
+      for (const slug of visiblePool) {
+        const g = classifyModelGroup(slug);
+        if (!groupsMap.has(g.key)) groupsMap.set(g.key, { ...g, items: [] });
+        groupsMap.get(g.key).items.push(slug);
+      }
+
+      const groups = Array.from(groupsMap.values()).sort((a, b) => a.order - b.order);
+      for (const g of groups) {
+        g.items.sort((a, b) => {
+          if (a === formDefaultModel) return -1;
+          if (b === formDefaultModel) return 1;
+          const ac = enabledSet.has(a) ? 0 : 1;
+          const bc = enabledSet.has(b) ? 0 : 1;
+          if (ac !== bc) return ac - bc;
+          return a.localeCompare(b);
+        });
+      }
+
+      const showGroupHeader = groups.length > 1 || visiblePool.length > 10;
+
+      container.innerHTML = groups.map(g => {
+        const checkedInGroup = g.items.filter(m => enabledSet.has(m)).length;
+        const allChecked = checkedInGroup === g.items.length;
+        const isCollapsed = !formModelFilter && formModelTab !== "selected" && collapsedModelGroups.has(g.key);
+        const rowsHtml = g.items.map(slug => {
+          const checked = enabledSet.has(slug);
+          const isDef = slug === formDefaultModel;
+          const safe = escapeHtml(slug);
+          return `
+            <div class="m-row ${checked ? "checked" : ""} ${isDef ? "is-default" : ""}" onclick="toggleModel('${safe}')" title="${safe}">
+              <div class="m-row-left">
+                <span class="m-check">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </span>
+                <span class="m-slug">${safe}</span>
+              </div>
+              ${isDef
+                ? `<span class="m-def-badge"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>默认</span>`
+                : `<button type="button" class="m-set-def" onclick="event.stopPropagation(); setDefaultModel('${safe}')">设为默认</button>`}
+            </div>
+          `;
+        }).join("");
+
+        if (!showGroupHeader) {
+          return `<div class="m-group"><div class="m-group-body">${rowsHtml}</div></div>`;
+        }
+
         return `
-          <div class="m-chip ${checked ? "checked" : ""} ${isDef ? "is-default" : ""}" onclick="toggleModel('${safe}')">
-            <span class="m-check">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </span>
-            <span>${safe}</span>
-            <button type="button" class="m-star" onclick="event.stopPropagation(); setDefaultModel('${safe}')" title="设为默认主模型">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="${isDef ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-            </button>
+          <div class="m-group ${isCollapsed ? "collapsed" : ""}">
+            <div class="m-group-hd" onclick="toggleModelGroup('${g.key}')">
+              <div class="m-group-left">
+                <span class="m-group-chev">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </span>
+                <span class="m-group-name">${escapeHtml(g.label)}</span>
+                <span class="m-group-stat tabular">${checkedInGroup}/${g.items.length}</span>
+              </div>
+              <button type="button" class="m-group-act" onclick="event.stopPropagation(); toggleGroupSelection('${g.key}')">${allChecked ? "取消本组" : "全选本组"}</button>
+            </div>
+            <div class="m-group-body">${rowsHtml}</div>
           </div>
         `;
       }).join("");
@@ -2330,6 +2595,26 @@
       if (!formEnabledModels.includes(formDefaultModel)) formEnabledModels.unshift(formDefaultModel);
       formPoolModels = dedupe(p.available_models || []);
       formModelFilter = "";
+      formModelTab = "chat";
+      // 超过 25 个模型且存在多个分组时，自动折叠无已选模型的次要分组，防止 100+ 模型刷屏
+      collapsedModelGroups = new Set(["media"]);
+      if (formPoolModels.length > 25) {
+        const enabledSet = new Set(formEnabledModels);
+        const groupCounts = new Map();
+        for (const m of formPoolModels) {
+          const gk = classifyModelGroup(m).key;
+          if (!groupCounts.has(gk)) groupCounts.set(gk, 0);
+          if (enabledSet.has(m)) groupCounts.set(gk, groupCounts.get(gk) + 1);
+        }
+        let keptOpen = 0;
+        for (const [gk, cnt] of groupCounts.entries()) {
+          if (cnt > 0) keptOpen++;
+          else collapsedModelGroups.add(gk);
+        }
+        if (keptOpen === 0 && groupCounts.size > 0) {
+          collapsedModelGroups.delete(groupCounts.keys().next().value);
+        }
+      }
       document.getElementById("fldCustomModel").value = "";
       document.getElementById("btnClearFilter").classList.add("hidden");
       renderModelChips();

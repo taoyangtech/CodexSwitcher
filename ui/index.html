@@ -1698,6 +1698,77 @@
     }
     textarea.md-editor:focus { border-color: var(--border-strong); }
 
+    /* 官方账号悬浮重置倒计时浮卡 */
+    .quota-hover-card {
+      position: fixed;
+      z-index: 500;
+      width: 268px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      box-shadow: var(--shadow-float);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateX(-4px);
+      transition: opacity 130ms var(--ease), transform 130ms var(--ease);
+    }
+    .quota-hover-card.show {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    .qhc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .qhc-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .qhc-time {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .qhc-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+    }
+    .qhc-row + .qhc-row { margin-top: 6px; }
+    .qhc-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+    }
+    .qhc-win-label { color: var(--text-secondary); font-weight: 500; }
+    .qhc-countdown {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .qhc-exact {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
     /* Toast */
     .toast-stack { position: fixed; bottom: 18px; right: 20px; z-index: 999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
     .toast {
@@ -1735,6 +1806,7 @@
 </head>
 <body>
   <div class="toast-stack" id="toastStack"></div>
+  <div class="quota-hover-card" id="quotaHoverCard"></div>
 
   <div class="shell" id="appShell">
     <!-- ==================== Zone 1：极简图标导航轨 ==================== -->
@@ -1869,7 +1941,7 @@
         </div>
       </div>
 
-      <div class="list-scroll">
+      <div class="list-scroll" onscroll="hideOfficialHoverCard()">
         <div class="profile-stack" id="officialList"></div>
         <div class="profile-stack hidden" id="relayList"></div>
       </div>
@@ -2820,7 +2892,7 @@
       const p7 = q.ok && q.secondary ? q.secondary.remaining_percent : null;
 
       return `
-        <div class="p-row ${isSel ? "selected" : ""} ${isLive ? "live" : ""}" onclick="selectProfile('${p.id}')">
+        <div class="p-row ${isSel ? "selected" : ""} ${isLive ? "live" : ""}" onclick="selectProfile('${p.id}')" onmouseenter="showOfficialHoverCard(event, '${p.id}')" onmouseleave="hideOfficialHoverCard()">
           <div class="p-row-top">
             <div class="monogram">${escapeHtml((p.name || "C").slice(0, 1).toUpperCase())}</div>
             <div class="p-meta">
@@ -2856,7 +2928,7 @@
       const cnt = (p.enabled_models || []).length || 1;
 
       return `
-        <div class="p-row ${isSel ? "selected" : ""} ${isLive ? "live" : ""}" onclick="selectProfile('${p.id}')">
+        <div class="p-row ${isSel ? "selected" : ""} ${isLive ? "live" : ""}" onclick="selectProfile('${p.id}')" onmouseenter="showOfficialHoverCard(event, '${p.id}')" onmouseleave="hideOfficialHoverCard()">
           <div class="p-row-top">
             <div class="monogram">${escapeHtml((p.name || "R").slice(0, 1).toUpperCase())}</div>
             <div class="p-meta">
@@ -2876,7 +2948,92 @@
       `;
     }
 
+    function formatLiveResetInfo(win) {
+      if (!win) return { countdown: "暂无重置信息", exact: "" };
+      const resetAt = Number(win.reset_at || 0);
+      if (resetAt > 0) {
+        const diffSec = Math.floor(resetAt - Date.now() / 1000);
+        const dt = new Date(resetAt * 1000);
+        const now = new Date();
+        const pad = n => String(n).padStart(2, "0");
+        const sameDay = dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth() && dt.getDate() === now.getDate();
+        const exact = sameDay
+          ? `今日 ${pad(dt.getHours())}:${pad(dt.getMinutes())} 重置`
+          : `${pad(dt.getMonth() + 1)}-${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())} 重置`;
+        if (diffSec <= 0) return { countdown: "已到期（刷新可更新）", exact };
+        const days = Math.floor(diffSec / 86400);
+        const hrs = Math.floor((diffSec % 86400) / 3600);
+        const mins = Math.max(1, Math.floor((diffSec % 3600) / 60));
+        let countdown = "";
+        if (days > 0) countdown = `${days} 天 ${hrs} 小时后重置`;
+        else if (hrs > 0) countdown = `${hrs} 小时 ${mins} 分钟后重置`;
+        else countdown = `${mins} 分钟后重置`;
+        return { countdown, exact };
+      }
+      if (win.reset_label) return { countdown: win.reset_label, exact: "" };
+      return { countdown: "暂无重置信息", exact: "" };
+    }
+
+    function showOfficialHoverCard(ev, pid) {
+      const p = state.profiles.find(x => x.id === pid);
+      const card = document.getElementById("quotaHoverCard");
+      if (!p || !card || p.mode !== "official") return;
+
+      const q = p.last_quota || {};
+      let bodyHtml = "";
+      if (q.ok) {
+        const w5 = q.primary;
+        const w7 = q.secondary;
+        const i5 = formatLiveResetInfo(w5);
+        const i7 = formatLiveResetInfo(w7);
+        const p5 = w5 && w5.remaining_percent != null ? `${w5.remaining_percent}%` : "—";
+        const p7 = w7 && w7.remaining_percent != null ? `${w7.remaining_percent}%` : "—";
+        const c5 = quotaStrokeColor(w5 ? w5.remaining_percent : null);
+        const c7 = quotaStrokeColor(w7 ? w7.remaining_percent : null);
+        bodyHtml = `
+          <div class="qhc-row">
+            <div class="qhc-row-top">
+              <span class="qhc-win-label">5 小时窗口</span>
+              <span class="tabular" style="font-weight:700; color:${c5};">剩余 ${p5}</span>
+            </div>
+            <div class="qhc-countdown tabular">${escapeHtml(i5.countdown)}</div>
+            ${i5.exact ? `<div class="qhc-exact tabular">${escapeHtml(i5.exact)}</div>` : ""}
+          </div>
+          <div class="qhc-row">
+            <div class="qhc-row-top">
+              <span class="qhc-win-label">7 天周窗口</span>
+              <span class="tabular" style="font-weight:700; color:${c7};">剩余 ${p7}</span>
+            </div>
+            <div class="qhc-countdown tabular">${escapeHtml(i7.countdown)}</div>
+            ${i7.exact ? `<div class="qhc-exact tabular">${escapeHtml(i7.exact)}</div>` : ""}
+          </div>
+        `;
+      } else {
+        bodyHtml = `<div style="font-size:12px; color:var(--text-muted); padding:4px 0;">暂未查询额度，点击「查额度」获取重置时间</div>`;
+      }
+
+      card.innerHTML = `
+        <div class="qhc-head">
+          <span class="qhc-name">${escapeHtml(p.name)}</span>
+          <span class="qhc-time">${q.fetched_at ? escapeHtml(q.fetched_at) : "未刷新"}</span>
+        </div>
+        ${bodyHtml}
+      `;
+
+      const rect = ev.currentTarget.getBoundingClientRect();
+      const left = Math.min(window.innerWidth - 280, rect.right + 10);
+      card.style.left = `${left}px`;
+      card.style.top = `${Math.max(12, Math.min(window.innerHeight - 196, rect.top - 4))}px`;
+      card.classList.add("show");
+    }
+
+    function hideOfficialHoverCard() {
+      const card = document.getElementById("quotaHoverCard");
+      if (card) card.classList.remove("show");
+    }
+
     function selectProfile(id) {
+      hideOfficialHoverCard();
       state.selectedId = id;
       const p = getSelectedProfile();
       if (p) state.activeTab = p.mode === "official" ? "official" : "relay";

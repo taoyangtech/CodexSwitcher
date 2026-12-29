@@ -1136,6 +1136,19 @@
               </div>
             </div>
 
+            <div class="field full relay-only" id="wrapProxyToggle">
+              <div class="toggle-row">
+                <div>
+                  <div style="font-weight:600; font-size:12.5px; color:#fff;">桌面端强制 Priority 加速转发</div>
+                  <div style="font-size:11px; color:var(--text-muted);">绕过桌面端 ApiKey 覆盖 default · 原生 WS 透传</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="fldForceProxy" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+
             <div class="field full hidden" id="wrapWsToggle">
               <div class="toggle-row">
                 <div style="font-weight:600; font-size:12.5px; color:#fff;">WebSocket 长连接 (supports_websockets)</div>
@@ -1347,6 +1360,13 @@
         { k: "通道", v: lv.service_tier || "default" },
         { k: "长连接", v: lv.supports_websockets ? "WS 已开启" : "WS 关闭" },
       ];
+      if (lv.proxy_active) {
+        const ph = lv.proxy_health || {};
+        pills.push({
+          k: "转发",
+          v: ph.running ? `已注入 ${ph.rewritten_count || 0} 次` : "未启动",
+        });
+      }
       document.getElementById("statusPills").innerHTML = pills
         .map(p => `<div class="stat-pill"><span>${p.k}</span><b>${escapeHtml(p.v)}</b></div>`)
         .join("");
@@ -1420,6 +1440,9 @@
           subBadges += p.mode === "openai_compat"
             ? `<span class="badge blue">原生兼容</span>`
             : `<span class="badge purple">独立</span>`;
+          if (p.force_priority_proxy) {
+            subBadges += `<span class="badge green">⚡Priority</span>`;
+          }
           const mcnt = (p.enabled_models || []).length;
           if (mcnt > 0) subBadges += `<span class="badge slate">${mcnt} 模型</span>`;
           if (p.last_probe && p.last_probe.stream_tps) {
@@ -1654,6 +1677,7 @@
       document.getElementById("fldApiKey").type = "password";
       document.getElementById("btnToggleKey").textContent = "显示";
       document.getElementById("fldWs").checked = p.supports_websockets !== false;
+      document.getElementById("fldForceProxy").checked = Boolean(p.force_priority_proxy);
 
       formDefaultModel = p.model || "gpt-6.3-astra";
       formEnabledModels = dedupe(p.enabled_models && p.enabled_models.length ? p.enabled_models : [formDefaultModel]);
@@ -1720,6 +1744,7 @@
         reasoning_effort: formEffort,
         service_tier: formTier,
         supports_websockets: p.mode === "custom_provider" ? document.getElementById("fldWs").checked : true,
+        force_priority_proxy: p.mode === "official" ? false : document.getElementById("fldForceProxy").checked,
         notes: document.getElementById("fldNotes").value.trim(),
       };
     }

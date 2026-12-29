@@ -71,6 +71,13 @@ ACCOUNTS_DIR = DATA_DIR / "accounts"
 CATALOGS_DIR = DATA_DIR / "catalogs"
 BACKUP_DIR = DATA_DIR / "backups"
 
+from local_proxy import (
+    DEFAULT_PROXY_HOST,
+    DEFAULT_PROXY_PORT,
+    load_proxy_state,
+    save_proxy_state,
+)
+
 # OpenAI Codex 官方 OAuth 续期客户端 ID
 CODEX_OAUTH_CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
 
@@ -102,6 +109,7 @@ class Profile:
     reasoning_effort: str = "high"        # low | medium | high | xhigh
     service_tier: str = "fast"            # fast | default | flex
     supports_websockets: bool = True
+    force_priority_proxy: bool = False    # 启用本地 WebSocket/HTTP 转发以绕过桌面端 ApiKey 覆盖 default
     notes: str = ""
     # 官方账号专属元信息
     email: str = ""
@@ -829,6 +837,8 @@ def inspect_current_state(
         "active_profile_id": "",
         "active_label": "未识别",
         "effective_base_url": "官方直连 (OpenAI)",
+        "proxy_active": False,
+        "proxy_health": {},
         "warnings": [],
     }
 
@@ -873,6 +883,21 @@ def inspect_current_state(
         except Exception as exc:
             state["warnings"].append(f"auth.json 解析异常: {exc}")
 
+    # 检测是否启用了本地 Priority 加速转发
+    proxy_prefix = f"http://{DEFAULT_PROXY_HOST}:{DEFAULT_PROXY_PORT}"
+    pstate = load_proxy_state(DATA_DIR)
+    resolved_compare_url = state["effective_base_url"]
+    if str(state["effective_base_url"]).startswith(proxy_prefix):
+        state["proxy_active"] = True
+        health = get_proxy_health(DEFAULT_PROXY_PORT)
+        state["proxy_health"] = health
+        upstream_url = str(pstate.get("upstream_base_url") or health.get("upstream") or "")
+        if upstream_url:
+            resolved_compare_url = upstream_url
+            state["effective_base_url"] = f"{upstream_url} (本地强制 Priority 转发)"
+        if not health.get("running"):
+            state["warnings"].append("本地 Priority 转发服务未运行（可能是重启了电脑），请点击右侧「启动转发」或重新应用当前配置。")
+
     if profiles:
         for p in profiles:
             if p.mode == "official":
@@ -888,7 +913,7 @@ def inspect_current_state(
             elif p.mode == "openai_compat":
                 if (
                     state["model_provider"] == "openai"
-                    and state["openai_base_url"].rstrip("/") == p.base_url.strip().rstrip("/")
+                    and resolved_compare_url.rstrip("/") == p.base_url.strip().rstrip("/")
                     and state["auth_mode"] == "apikey"
                 ):
                     state["active_profile_id"] = p.id
@@ -978,6 +1003,28 @@ def apply_profile(
     else:
         top_lines = _set_or_remove_kv(top_lines, "model_catalog_json", None)
 
+    # 判断是否启用本地 Priority 透明加速转发
+    use_local_proxy = (
+        profile.mode in ("openai_compat", "custom_provider")
+        and bool(profile.force_priority_proxy)
+        and tier != "default"
+    )
+    wire_target_url = profile.base_url.strip().rstrip("/")
+    if use_local_proxy:
+        force_wire_tier = "priority" if tier == "fast" else tier
+        ok_p, msg_p = ensure_proxy_daemon(
+            upstream_base_url=wire_target_url,
+            force_service_tier=force_wire_tier,
+            data_dir=DATA_DIR,
+            port=DEFAULT_PROXY_PORT,
+        )
+        if not ok_p:
+            raise RuntimeError(f"启动本地加速转发失败：{msg_p}")
+        wire_target_url = f"http://{DEFAULT_PROXY_HOST}:{DEFAULT_PROXY_PORT}/v1"
+        logs.append(f"已启用本地 WebSocket/HTTP 透明转发（强制注入 service_tier={force_wire_tier}）")
+    else:
+        stop_proxy_daemon(DATA_DIR, DEFAULT_PROXY_PORT)
+
     if profile.mode == "official":
         top_lines = _set_or_remove_kv(top_lines, "model_provider", _toml_quote("openai"))
         top_lines = _set_or_remove_kv(top_lines, "openai_base_url", None)
@@ -985,7 +1032,7 @@ def apply_profile(
     elif profile.mode == "openai_compat":
         top_lines = _set_or_remove_kv(top_lines, "model_provider", _toml_quote("openai"))
         top_lines = _set_or_remove_kv(
-            top_lines, "openai_base_url", _toml_quote(profile.base_url.strip().rstrip("/"))
+            top_lines, "openai_base_url", _toml_quote(wire_target_url)
         )
         sections = [s for s in sections if not s[1].startswith("model_providers.")]
     elif profile.mode == "custom_provider":
@@ -1013,7 +1060,7 @@ def apply_profile(
         ws_lit = "true" if profile.supports_websockets else "false"
         prov_body = [
             f"name = {_toml_quote(profile.name)}",
-            f"base_url = {_toml_quote(profile.base_url.strip().rstrip('/'))}",
+            f"base_url = {_toml_quote(wire_target_url)}",
             f"experimental_bearer_token = {_toml_quote(profile.api_key.strip())}",
             'wire_api = "responses"',
             "requires_openai_auth = false",
@@ -1346,6 +1393,119 @@ def register_official_auth_dict(
     officials = [p for p in profiles if p.mode == "official"] + [new_p]
     relays = [p for p in profiles if p.mode != "official"]
     return officials + relays, new_p, f"已添加官方账号：{new_p.name}"
+
+
+# ==================== 本地 Priority 透明转发守护进程管理 ====================
+
+def get_proxy_health(port: int = DEFAULT_PROXY_PORT) -> dict[str, Any]:
+    """查询本机透明加速转发服务的实时运行状态与改写计数。"""
+    url = f"http://{DEFAULT_PROXY_HOST}:{port}/__switcher_health"
+    try:
+        # 使用无代理 opener 直连本机回环，防止被系统代理劫持 127.0.0.1
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(url, timeout=0.6) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            data["running"] = bool(data.get("ok"))
+            return data
+    except Exception:
+        return {"running": False, "rewritten_count": 0, "ws_sessions": 0, "http_requests": 0}
+
+
+def ensure_proxy_daemon(
+    upstream_base_url: str,
+    force_service_tier: str = "priority",
+    data_dir: Path = DATA_DIR,
+    port: int = DEFAULT_PROXY_PORT,
+) -> tuple[bool, str]:
+    """写入最新上游配置并确保独立无窗口后台转发守护进程处于运行状态。"""
+    save_proxy_state(
+        data_dir,
+        {
+            "enabled": True,
+            "port": port,
+            "upstream_base_url": upstream_base_url.strip().rstrip("/"),
+            "force_service_tier": force_service_tier,
+        },
+    )
+
+    health = get_proxy_health(port)
+    if health.get("running"):
+        return True, f"本地转发已在运行（PID {health.get('pid')}），已热切换上游配置。"
+
+    if getattr(sys, "frozen", False):
+        cmd = [sys.executable, "--proxy-daemon", str(data_dir), str(port)]
+    else:
+        py_exe = shutil.which("pythonw") or sys.executable
+        cmd = [py_exe, str(APP_DIR / "local_proxy.py"), str(data_dir), str(port)]
+
+    creation_flags = (
+        getattr(subprocess, "DETACHED_PROCESS", 0)
+        | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    )
+    try:
+        subprocess.Popen(
+            cmd,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+            creationflags=creation_flags,
+        )
+    except Exception as exc:
+        return False, str(exc)
+
+    for _ in range(30):
+        time.sleep(0.1)
+        h = get_proxy_health(port)
+        if h.get("running"):
+            return True, f"已启动本地 Priority 加速转发（127.0.0.1:{port}，PID {h.get('pid')}）"
+
+    return False, f"等待 127.0.0.1:{port} 就绪超时"
+
+
+def stop_proxy_daemon(data_dir: Path = DATA_DIR, port: int = DEFAULT_PROXY_PORT) -> tuple[bool, str]:
+    """优雅关闭闲置的本地转发守护进程。"""
+    st = load_proxy_state(data_dir)
+    st["enabled"] = False
+    save_proxy_state(data_dir, st)
+
+    if not get_proxy_health(port).get("running"):
+        return True, "本地转发未运行"
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        req = urllib.request.Request(
+            f"http://{DEFAULT_PROXY_HOST}:{port}/__switcher_shutdown",
+            data=b"{}",
+            method="POST",
+        )
+        with opener.open(req, timeout=1.0):
+            pass
+        return True, "已停止本地转发服务"
+    except Exception as exc:
+        return False, str(exc)
+
+
+def auto_heal_proxy_if_needed(codex_dir: Path = CODEX_DIR, data_dir: Path = DATA_DIR) -> None:
+    """软件启动时若检测到 config.toml 正指向本地转发端口但服务未运行（如重启电脑后），自动拉起。"""
+    pstate = load_proxy_state(data_dir)
+    if not pstate.get("enabled") or not pstate.get("upstream_base_url"):
+        return
+    port = int(pstate.get("port") or DEFAULT_PROXY_PORT)
+    cfg_path = codex_dir / "config.toml"
+    if not cfg_path.exists():
+        return
+    try:
+        txt = cfg_path.read_text(encoding="utf-8", errors="ignore")
+        if f"{DEFAULT_PROXY_HOST}:{port}" in txt and not get_proxy_health(port).get("running"):
+            ensure_proxy_daemon(
+                upstream_base_url=str(pstate["upstream_base_url"]),
+                force_service_tier=str(pstate.get("force_service_tier") or "priority"),
+                data_dir=data_dir,
+                port=port,
+            )
+    except Exception:
+        pass
 
 
 def restart_codex_desktop(app_id: str = "OpenAI.Codex_2p2nqsd0c76g0!App") -> tuple[bool, str]:

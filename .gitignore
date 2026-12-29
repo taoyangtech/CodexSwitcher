@@ -1,6 +1,8 @@
 # 严禁提交的本地个人配置、凭据与备份（防泄密）
 profiles.json
 profiles.json.tmp
+proxy_state.json
+proxy_state.json.tmp
 accounts/
 catalogs/
 backups/

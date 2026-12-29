@@ -10,11 +10,21 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import time
 import traceback
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
+
+from local_proxy import DEFAULT_PROXY_PORT, load_proxy_state, run_proxy_daemon
+
+# 支持 `CodexSwitcher.exe --proxy-daemon <data_dir> [port]` 无界面轻量守护模式
+if __name__ == "__main__" and len(sys.argv) >= 2 and sys.argv[1] == "--proxy-daemon":
+    _d = Path(sys.argv[2]) if len(sys.argv) >= 3 else Path.home() / ".codex-switcher"
+    _p = int(sys.argv[3]) if len(sys.argv) >= 4 else DEFAULT_PROXY_PORT
+    run_proxy_daemon(_d, _p)
+    sys.exit(0)
 
 import webview
 
@@ -28,17 +38,21 @@ from switcher_core import (
     Profile,
     _dedupe_models,
     apply_profile,
+    auto_heal_proxy_if_needed,
+    ensure_proxy_daemon,
     fetch_all_official_quotas,
     fetch_official_quota,
     fetch_remote_models,
     find_codex_executable,
     get_builtin_model_pool,
+    get_proxy_health,
     inspect_current_state,
     load_profiles,
     probe_relay,
     register_official_auth_dict,
     restart_codex_desktop,
     save_profiles,
+    stop_proxy_daemon,
 )
 
 UI_HTML_PATH = APP_DIR / "ui" / "index.html"
@@ -48,6 +62,7 @@ class SwitcherApi:
     """暴露给前端 WebView JS 调用的本地原生桥接 API。"""
 
     def __init__(self) -> None:
+        auto_heal_proxy_if_needed(CODEX_DIR, DATA_DIR)
         self.profiles: list[Profile] = load_profiles()
         self._login_proc: subprocess.Popen[str] | None = None
 
@@ -78,6 +93,7 @@ class SwitcherApi:
                 target.base_url = str(payload.get("base_url") or "").strip()
                 target.api_key = str(payload.get("api_key") or "").strip()
                 target.supports_websockets = bool(payload.get("supports_websockets", True))
+                target.force_priority_proxy = bool(payload.get("force_priority_proxy", False))
 
             default_model = str(payload.get("model") or "gpt-6.3-astra").strip()
             enabled_models = payload.get("enabled_models")
@@ -264,6 +280,7 @@ class SwitcherApi:
             reasoning_effort=src.reasoning_effort,
             service_tier=src.service_tier,
             supports_websockets=src.supports_websockets,
+            force_priority_proxy=src.force_priority_proxy,
             notes=src.notes,
         )
         self.profiles.append(copy_p)
@@ -353,6 +370,18 @@ class SwitcherApi:
 
     def restart_codex(self) -> dict[str, Any]:
         ok, msg = restart_codex_desktop()
+        return {"ok": ok, "message": msg}
+
+    def start_local_proxy(self) -> dict[str, Any]:
+        st = load_proxy_state(DATA_DIR)
+        if not st.get("upstream_base_url"):
+            return {"ok": False, "message": "未找到已配置的中转上游，请先选中中转站并点击一键切换"}
+        ok, msg = ensure_proxy_daemon(
+            upstream_base_url=str(st["upstream_base_url"]),
+            force_service_tier=str(st.get("force_service_tier") or "priority"),
+            data_dir=DATA_DIR,
+            port=int(st.get("port") or DEFAULT_PROXY_PORT),
+        )
         return {"ok": ok, "message": msg}
 
     def open_codex_dir(self) -> dict[str, Any]:

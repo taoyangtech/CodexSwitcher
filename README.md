@@ -9,6 +9,7 @@
   - 实时并发查询每个官方账号的 **5 小时窗口 / 7 天周窗口剩余额度**与重置倒计时，遇到 Token 过期（401）自动静默续期并回写保鲜。
 - **中转站原生满血加速（告别操控电脑卡顿）**
   - 默认提供 **原生兼容模式**（`model_provider = "openai"` + `openai_base_url` + `auth.json`），100% 保留全部 `openai` 历史旧会话，自动启用原生 **WebSocket 长连接复用 + `prewarm` 后台预热 + `fast/priority` 高速通道**。
+  - **可选「桌面端强制 Priority 加速转发」**：内置零依赖本机 WebSocket/HTTP 透明转发守护进程，解决 Codex Desktop 桌面版在 `ApiKey` 模式下主动覆盖 `service_tier = "default"` 的问题，不拖慢响应流且在界面实时展示已注入次数。
   - 也支持 **独立 Provider 模式**（自动强开 `wire_api = "responses"` 与 `supports_websockets = true`）。
   - 严格无损修改 `~/.codex/config.toml`（写入前自动备份并用 `tomllib` 强校验），**绝不触碰用户原有的 `[mcp_servers.*]`、项目与插件配置**。
 - **多模型勾选、实时筛选与自动目录生成**

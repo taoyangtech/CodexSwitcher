@@ -63,7 +63,7 @@ def _resolve_data_dir() -> Path:
 
 
 # 应用版本号与仓库信息（单一数据源）
-APP_VERSION = "1.5.3"
+APP_VERSION = "1.6.0"
 GITHUB_REPO = "taoyangtech/CodexSwitcher"
 
 # 路径常量
@@ -103,11 +103,12 @@ DEFAULT_ENABLED_MODELS = [
 
 @dataclass
 class AppSettings:
-    """全局应用设置（统一控制本地转发、切换自动重启、托盘行为与界面主题）。"""
+    """全局应用设置（统一控制本地转发、切换自动重启、托盘行为、自动监控与界面主题）。"""
     global_force_priority_proxy: bool = False
     auto_restart_codex: bool = False
     minimize_to_tray: bool = True
     theme: str = "dark"  # dark | light
+    auto_monitor_interval_min: int = 5  # 0=关闭, 2/5/10/30 分钟自动监控官方额度与中转余额
 
 
 @dataclass

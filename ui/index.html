@@ -2362,6 +2362,20 @@
 
               <div class="setting-row">
                 <div>
+                  <div class="setting-title">自动监控额度与余额</div>
+                  <div class="setting-desc">后台定时静默刷新全部官方账号 5h/7d 额度与中转站余额，无需手动点击查询</div>
+                </div>
+                <div class="seg-control" id="setMonitorSeg" style="width:270px;">
+                  <button type="button" class="seg-opt" data-min="0" onclick="setMonitorInterval(0)">关闭</button>
+                  <button type="button" class="seg-opt" data-min="2" onclick="setMonitorInterval(2)">2分</button>
+                  <button type="button" class="seg-opt" data-min="5" onclick="setMonitorInterval(5)">5分</button>
+                  <button type="button" class="seg-opt" data-min="10" onclick="setMonitorInterval(10)">10分</button>
+                  <button type="button" class="seg-opt" data-min="30" onclick="setMonitorInterval(30)">30分</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
                   <div class="setting-title">界面外观</div>
                   <div class="setting-desc">切换暗夜石墨（Obsidian）或瓷白亮色（Porcelain）主题</div>
                 </div>
@@ -2560,8 +2574,8 @@
 
   <script>
     let state = {
-      version: "1.4.0",
-      settings: { global_force_priority_proxy: false, auto_restart_codex: false, minimize_to_tray: true, theme: "dark" },
+      version: "1.6.0",
+      settings: { global_force_priority_proxy: false, auto_restart_codex: false, minimize_to_tray: true, theme: "dark", auto_monitor_interval_min: 5 },
       profiles: [],
       live: {},
       builtinModels: [],
@@ -2571,9 +2585,12 @@
       advExpanded: false,
       probing: false,
       refreshingQuotas: false,
+      monitoringNow: false,
       checkingUpdate: false,
       updateInfo: null,
     };
+    let monitorTimerId = null;
+    let countdownTimerId = null;
 
     let formMode = "openai_compat";
     let formEffort = "high";
@@ -2733,6 +2750,78 @@
       if (st) st.classList.toggle("on", tOn);
       const cv = document.getElementById("setCurVersion");
       if (cv) cv.textContent = "v" + state.version;
+      const monMin = Number(state.settings.auto_monitor_interval_min ?? 5);
+      document.querySelectorAll("#setMonitorSeg .seg-opt").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.min) === monMin);
+      });
+      const tip = monMin > 0 ? `自动监控中（每 ${monMin} 分钟静默刷新）· 点击立即刷新` : "点击手动刷新";
+      const qBtn = document.getElementById("btnRefreshQuotas");
+      const bBtn = document.getElementById("btnRefreshBalances");
+      if (qBtn) qBtn.title = tip;
+      if (bBtn) bBtn.title = tip;
+      restartMonitorTimer();
+    }
+
+    async function setMonitorInterval(minutes) {
+      const res = await window.pywebview.api.update_settings({ auto_monitor_interval_min: minutes });
+      if (res.ok) {
+        state.settings = res.settings;
+        renderGlobalBar();
+        toast(minutes > 0 ? `已开启自动监控：每 ${minutes} 分钟静默刷新额度与余额` : "已关闭自动监控", "success");
+        if (minutes > 0) runSilentMonitorRefresh();
+      } else {
+        toast(res.error || "设置保存失败", "error");
+      }
+    }
+
+    let activeMonitorMin = -1;
+    function restartMonitorTimer() {
+      const mins = Number(state.settings.auto_monitor_interval_min ?? 5);
+      if (mins === activeMonitorMin && (mins === 0 || monitorTimerId)) return;
+      if (monitorTimerId) { clearInterval(monitorTimerId); monitorTimerId = null; }
+      activeMonitorMin = mins;
+      if (mins > 0) {
+        monitorTimerId = setInterval(() => { runSilentMonitorRefresh(); }, mins * 60 * 1000);
+      }
+    }
+
+    async function runSilentMonitorRefresh() {
+      if (state.monitoringNow || state.refreshingQuotas) return;
+      state.monitoringNow = true;
+      try {
+        await waitApiReady();
+        const res = await window.pywebview.api.monitor_refresh_all();
+        if (!res || !res.ok) return;
+        // 仅同步额度/余额与实时状态，绝不覆盖用户正在编辑的表单输入框
+        const byId = new Map((res.profiles || []).map(p => [p.id, p]));
+        for (const p of state.profiles) {
+          const fresh = byId.get(p.id);
+          if (fresh) {
+            p.last_quota = fresh.last_quota;
+            p.last_balance = fresh.last_balance;
+            if (fresh.plan) p.plan = fresh.plan;
+          }
+        }
+        if (res.live) state.live = res.live;
+        renderSidebar();
+        renderLiveStatus();
+        const cur = getSelectedProfile();
+        if (cur) {
+          renderQuotaCard(cur);
+          const balBadge = document.getElementById("editorBalanceBadge");
+          if (balBadge) {
+            if (cur.mode !== "official" && cur.last_balance && cur.last_balance.ok && cur.last_balance.label) {
+              balBadge.textContent = `余额 ${cur.last_balance.label}`;
+              balBadge.classList.remove("hidden");
+            } else {
+              balBadge.classList.add("hidden");
+            }
+          }
+        }
+      } catch (e) {
+      } finally {
+        state.monitoringNow = false;
+      }
     }
 
     async function toggleGlobalSetting(key) {
@@ -4206,7 +4295,12 @@
 
     window.addEventListener("DOMContentLoaded", async () => {
       await refreshAll(false);
-      refreshAllQuotas(true);
+      // 启动即后台静默监控（并发拉取全部官方额度 + 中转余额），并开启定时轮询与 30s 本地倒计时刷新
+      runSilentMonitorRefresh();
+      restartMonitorTimer();
+      countdownTimerId = setInterval(() => {
+        if (state.mainView === "workspace" && state.activeTab === "official") renderSidebar();
+      }, 30000);
       setTimeout(() => checkForUpdate(true), 1200);
     });
   </script>

@@ -133,6 +133,13 @@ class SwitcherApi:
                 self.settings.minimize_to_tray = bool(patch["minimize_to_tray"])
             if "theme" in patch and str(patch["theme"]) in ("dark", "light"):
                 self.settings.theme = str(patch["theme"])
+            if "auto_monitor_interval_min" in patch:
+                try:
+                    val = int(patch["auto_monitor_interval_min"])
+                    if val in (0, 2, 5, 10, 30):
+                        self.settings.auto_monitor_interval_min = val
+                except (TypeError, ValueError):
+                    pass
             self._persist()
 
             msg = "全局设置已更新"
@@ -451,6 +458,29 @@ class SwitcherApi:
                 "ok": True,
                 "balances": results,
                 "message": f"已查询余额：{ok_cnt}/{len(results)} 个中转站支持标准余额接口",
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def monitor_refresh_all(self) -> dict[str, Any]:
+        """后台自动监控：静默并发刷新全部官方账号额度与全部中转站余额，返回轻量状态快照。"""
+        try:
+            from concurrent.futures import ThreadPoolExecutor
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                f_q = pool.submit(fetch_all_official_quotas, self.profiles, ACCOUNTS_DIR, CODEX_DIR)
+                f_b = pool.submit(fetch_all_relay_balances, self.profiles)
+                quotas = f_q.result()
+                balances = f_b.result()
+
+            self._persist()
+            live = inspect_current_state(self.profiles, CODEX_DIR)
+            return {
+                "ok": True,
+                "quotas": quotas,
+                "balances": balances,
+                "profiles": [asdict(p) for p in self.profiles],
+                "live": live,
             }
         except Exception as exc:
             return {"ok": False, "error": str(exc)}

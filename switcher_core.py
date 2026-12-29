@@ -62,7 +62,7 @@ def _resolve_data_dir() -> Path:
 
 
 # 应用版本号（单一数据源）
-APP_VERSION = "1.1.2"
+APP_VERSION = "1.1.3"
 
 # 路径常量
 CODEX_DIR = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
@@ -1202,7 +1202,37 @@ def probe_relay(
     ws_path = (parsed.path.rstrip("/") or "") + "/responses"
     t_ws = time.perf_counter()
     try:
-        raw_sock = socket.create_connection((host, port), timeout=10)
+        # 自动尊重系统 HTTP 代理（如 127.0.0.1:2080），避免直连 Cloudflare TLS 握手偶发超时
+        proxies = urllib.request.getproxies()
+        proxy_raw = proxies.get(parsed.scheme) or proxies.get("https") or proxies.get("http")
+        raw_sock = None
+        if proxy_raw and parsed.scheme == "https" and host not in ("127.0.0.1", "localhost", "::1"):
+            if "://" not in proxy_raw:
+                proxy_raw = "http://" + proxy_raw
+            pp = urllib.parse.urlparse(proxy_raw)
+            if pp.scheme in ("http", "https") and pp.hostname:
+                try:
+                    ps = socket.create_connection((pp.hostname, pp.port or 8080), timeout=10)
+                    ps.settimeout(10)
+                    ps.sendall(
+                        f"CONNECT {host}:{port} HTTP/1.1\r\nHost: {host}:{port}\r\nProxy-Connection: Keep-Alive\r\n\r\n".encode("ascii")
+                    )
+                    phead = b""
+                    while b"\r\n\r\n" not in phead:
+                        ch = ps.recv(1024)
+                        if not ch:
+                            break
+                        phead += ch
+                    if b" 200 " in phead.split(b"\r\n", 1)[0]:
+                        raw_sock = ps
+                    else:
+                        ps.close()
+                except Exception:
+                    raw_sock = None
+
+        if raw_sock is None:
+            raw_sock = socket.create_connection((host, port), timeout=10)
+
         try:
             if parsed.scheme == "https":
                 ctx = ssl.create_default_context()

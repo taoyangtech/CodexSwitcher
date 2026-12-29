@@ -1,51 +1,103 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Codex Switcher</title>
   <style>
-    /* ================= 三层语义化暗夜 Design Token ================= */
+    /* ==================== 设计令牌系统（Obsidian Dark / Porcelain Light） ==================== */
+    :root,
+    html[data-theme="dark"] {
+      --bg-canvas: #09090b;
+      --bg-rail: #0c0c0f;
+      --bg-list: #0f0f12;
+      --bg-surface: #141418;
+      --bg-surface-2: #1b1b20;
+      --bg-hover: rgba(255, 255, 255, 0.045);
+      --bg-active: rgba(255, 255, 255, 0.075);
+      --bg-input: #0b0b0e;
+      --bg-glass: rgba(14, 14, 18, 0.82);
+
+      --border-subtle: rgba(255, 255, 255, 0.07);
+      --border-default: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.2);
+
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+
+      --cta-bg: #fafafa;
+      --cta-bg-hover: #e4e4e7;
+      --cta-text: #09090b;
+
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.13);
+      --emerald-border: rgba(16, 185, 129, 0.34);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.13);
+      --amber-border: rgba(245, 158, 11, 0.34);
+      --crimson: #ef4444;
+      --crimson-soft: rgba(239, 68, 68, 0.13);
+      --crimson-border: rgba(239, 68, 68, 0.34);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.13);
+
+      --shadow-card: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.65);
+      --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.6);
+      --ring-track: rgba(255, 255, 255, 0.08);
+      --bar-fill: linear-gradient(180deg, #e4e4e7 0%, #71717a 100%);
+      --bar-fill-active: linear-gradient(180deg, #34d399 0%, #059669 100%);
+    }
+
+    html[data-theme="light"] {
+      --bg-canvas: #f4f4f6;
+      --bg-rail: #ebebef;
+      --bg-list: #f8f8fa;
+      --bg-surface: #ffffff;
+      --bg-surface-2: #f4f4f6;
+      --bg-hover: rgba(9, 9, 11, 0.04);
+      --bg-active: rgba(9, 9, 11, 0.07);
+      --bg-input: #f9f9fb;
+      --bg-glass: rgba(255, 255, 255, 0.86);
+
+      --border-subtle: rgba(9, 9, 11, 0.08);
+      --border-default: rgba(9, 9, 11, 0.13);
+      --border-strong: rgba(9, 9, 11, 0.24);
+
+      --text-primary: #18181b;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+
+      --cta-bg: #18181b;
+      --cta-bg-hover: #27272a;
+      --cta-text: #fafafa;
+
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.1);
+      --emerald-border: rgba(5, 150, 105, 0.3);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.1);
+      --amber-border: rgba(217, 119, 6, 0.3);
+      --crimson: #dc2626;
+      --crimson-soft: rgba(220, 38, 38, 0.1);
+      --crimson-border: rgba(220, 38, 38, 0.28);
+      --violet: #7c3aed;
+      --violet-soft: rgba(124, 58, 237, 0.1);
+
+      --shadow-card: 0 1px 2px rgba(9, 9, 11, 0.04), 0 4px 16px -8px rgba(9, 9, 11, 0.06);
+      --shadow-float: 0 16px 40px rgba(9, 9, 11, 0.16);
+      --ring-track: rgba(9, 9, 11, 0.08);
+      --bar-fill: linear-gradient(180deg, #3f3f46 0%, #a1a1aa 100%);
+      --bar-fill-active: linear-gradient(180deg, #10b981 0%, #059669 100%);
+    }
+
     :root {
-      /* Primitive */
-      --slate-950: #060911;
-      --slate-925: #0a0f1a;
-      --slate-900: #0e1525;
-      --slate-850: #131c2e;
-      --slate-800: #182338;
-      --slate-700: #24324a;
-
-      /* Semantic */
-      --bg-canvas: var(--slate-950);
-      --bg-sidebar: #090e18;
-      --bg-surface: rgba(16, 24, 39, 0.84);
-      --bg-elevated: rgba(23, 34, 54, 0.78);
-      --bg-input: #080d17;
-      --border-subtle: rgba(255, 255, 255, 0.068);
-      --border-strong: rgba(255, 255, 255, 0.14);
-      --glass-top: inset 0 1px 0 rgba(255, 255, 255, 0.055);
-
-      --text-primary: #f1f5f9;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-
-      --accent-cyan: #38bdf8;
-      --accent-indigo: #6366f1;
-      --accent-emerald: #10b981;
-      --accent-amber: #f59e0b;
-      --accent-rose: #f43f5e;
-
-      --radius-xl: 16px;
-      --radius-lg: 13px;
-      --radius-md: 9px;
-      --radius-sm: 7px;
-
-      --font-sans: "Segoe UI Variable", "Inter", "Microsoft YaHei UI", -apple-system, sans-serif;
+      --font-sans: "Inter", "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
       --font-mono: "Cascadia Code", "JetBrains Mono", "Consolas", monospace;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     html, body {
       height: 100%;
       background: var(--bg-canvas);
@@ -53,249 +105,276 @@
       font-family: var(--font-sans);
       font-size: 13px;
       line-height: 1.5;
+      letter-spacing: 0.01em;
+      -webkit-font-smoothing: antialiased;
       overflow: hidden;
       user-select: none;
-      -webkit-font-smoothing: antialiased;
     }
 
-    /* 柔和双点极光氛围底光（极克制，提升深色层次感） */
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      background:
-        radial-gradient(640px 420px at 88% -8%, rgba(56, 189, 248, 0.11), transparent 70%),
-        radial-gradient(520px 380px at 18% 105%, rgba(99, 102, 241, 0.08), transparent 72%);
-      pointer-events: none;
-      z-index: 0;
-    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--font-mono); }
+    .hidden { display: none !important; }
 
-    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    /* 自定义极细滚动条 */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
 
-    .app-shell {
-      position: relative;
-      z-index: 1;
-      display: flex;
+    /* ==================== 三栏桌面应用骨架 ==================== */
+    .shell {
+      display: grid;
+      grid-template-columns: 60px 294px 1fr;
       height: 100vh;
       width: 100vw;
+      overflow: hidden;
+    }
+    .shell.no-list {
+      grid-template-columns: 60px 0px 1fr;
+    }
+    .shell.no-list .list-pane {
+      opacity: 0;
+      pointer-events: none;
+      border-right-color: transparent;
+      overflow: hidden;
     }
 
-    /* ================= 左侧边栏 ================= */
-    .sidebar {
-      width: 320px;
-      flex-shrink: 0;
-      background: var(--bg-sidebar);
+    /* ==================== Zone 1：极简图标导航轨 ==================== */
+    .rail {
+      background: var(--bg-rail);
       border-right: 1px solid var(--border-subtle);
       display: flex;
       flex-direction: column;
-      height: 100%;
+      align-items: center;
+      padding: 14px 0 12px;
+      gap: 6px;
+      z-index: 20;
+    }
+    .rail-brand {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+      flex-shrink: 0;
+    }
+    .rail-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+    }
+    .rail-spacer { flex: 1; }
+    .rail-btn {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+    }
+    .rail-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+    .rail-btn.active {
+      background: var(--bg-surface);
+      border-color: var(--border-subtle);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-card);
+    }
+    .rail-btn.active::before {
+      content: "";
+      position: absolute;
+      left: -11px;
+      width: 3px;
+      height: 18px;
+      border-radius: 0 3px 3px 0;
+      background: var(--text-primary);
+    }
+    .rail-btn.danger:hover {
+      background: var(--crimson-soft);
+      color: var(--crimson);
+    }
+    .rail-ver {
+      margin-top: 4px;
+      padding: 3px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+    }
+    .rail-ver:hover { color: var(--text-primary); border-color: var(--border-strong); }
+    .rail-ver.has-update {
+      border-color: var(--emerald-border);
+      background: var(--emerald-soft);
+      color: var(--emerald);
     }
 
-    .brand-bar {
-      padding: 15px 15px 13px;
+    /* ==================== Zone 2：主列表栏 ==================== */
+    .list-pane {
+      background: var(--bg-list);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100vh;
+      transition: opacity 150ms var(--ease);
+    }
+    .list-header {
+      padding: 14px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .list-title-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1px solid var(--border-subtle);
     }
-
-    .brand-left { display: flex; align-items: center; gap: 10px; }
-
-    .brand-logo {
-      width: 32px;
-      height: 32px;
+    .app-wordmark {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 3px;
       border-radius: 9px;
-      background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      gap: 3px;
+    }
+    .seg-tab {
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-    }
-
-    .brand-title-wrap { display: flex; align-items: center; gap: 7px; }
-    .brand-title { font-size: 15px; font-weight: 700; color: #fff; letter-spacing: -0.02em; }
-
-    .version-badge {
-      font-size: 10px;
-      font-family: var(--font-mono);
-      font-weight: 600;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      color: #7dd3fc;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .version-badge:hover { background: rgba(56, 189, 248, 0.22); color: #e0f2fe; }
-    .version-badge.has-update {
-      background: rgba(16, 185, 129, 0.18);
-      border-color: rgba(16, 185, 129, 0.55);
-      color: #34d399;
-      box-shadow: 0 0 12px rgba(16, 185, 129, 0.28);
-    }
-
-    /* 双 Tab 切换 */
-    .sidebar-tabs { padding: 11px 12px 0; }
-    .tab-segmented {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 4px;
-      padding: 4px;
-      border-radius: 11px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border-subtle);
-    }
-    .tab-btn {
-      height: 33px;
+      gap: 6px;
+      padding: 6px 8px;
       border: none;
-      border-radius: 8px;
+      border-radius: 6px;
       background: transparent;
       color: var(--text-secondary);
-      font-family: var(--font-sans);
-      font-size: 12.5px;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 500;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: all 0.16s ease;
+      transition: all 150ms var(--ease);
     }
-    .tab-btn:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.04); }
-    .tab-btn.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(99, 102, 241, 0.2));
-      color: #fff;
-      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.36);
+    .seg-tab:hover { color: var(--text-primary); }
+    .seg-tab.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
     }
-    .count-pill {
-      font-size: 10px;
-      font-family: var(--font-mono);
-      padding: 1px 6px;
-      border-radius: 99px;
-      background: rgba(148, 163, 184, 0.14);
-      color: var(--text-secondary);
-    }
-    .tab-btn.active .count-pill { background: rgba(56, 189, 248, 0.24); color: #e0f2fe; }
-    .tab-dot {
+    .live-dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: var(--accent-emerald);
-      box-shadow: 0 0 7px rgba(16, 185, 129, 0.9);
+      background: var(--emerald);
       display: none;
+      flex-shrink: 0;
     }
-    .tab-dot.show { display: inline-block; }
+    .live-dot.on { display: inline-block; box-shadow: 0 0 8px var(--emerald); }
+    .cnt-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      background: var(--bg-hover);
+      padding: 0 5px;
+      border-radius: 5px;
+    }
 
-    .sidebar-toolbar {
-      padding: 9px 12px 7px;
+    .list-actions {
       display: flex;
-      align-items: center;
       gap: 6px;
     }
-    .mini-btn {
-      height: 29px;
-      padding: 0 9px;
-      border-radius: 8px;
-      border: 1px solid var(--border-subtle);
-      background: rgba(255, 255, 255, 0.032);
-      color: var(--text-secondary);
-      font-family: var(--font-sans);
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      white-space: nowrap;
-      transition: all 0.15s ease;
-    }
-    .mini-btn:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.075);
-      border-color: var(--border-strong);
-      color: #fff;
-    }
-    .mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .mini-btn.accent {
-      background: rgba(56, 189, 248, 0.12);
-      border-color: rgba(56, 189, 248, 0.3);
-      color: #7dd3fc;
-    }
-    .mini-btn.accent:hover:not(:disabled) { background: rgba(56, 189, 248, 0.22); color: #fff; }
-    .mini-btn.emerald {
-      background: rgba(16, 185, 129, 0.12);
-      border-color: rgba(16, 185, 129, 0.32);
-      color: #6ee7b7;
-    }
-    .mini-btn.emerald:hover:not(:disabled) { background: rgba(16, 185, 129, 0.22); color: #fff; }
-    .sidebar-toolbar .mini-btn { flex: 1; }
-
-    .sidebar-scroll {
+    .list-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 4px 11px 14px;
+      padding: 8px;
     }
-    .sidebar-scroll::-webkit-scrollbar,
-    .main-scroll::-webkit-scrollbar,
-    .model-chips::-webkit-scrollbar { width: 5px; }
-    .sidebar-scroll::-webkit-scrollbar-thumb,
-    .main-scroll::-webkit-scrollbar-thumb,
-    .model-chips::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.18);
-      border-radius: 99px;
+    .profile-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
-
-    .profile-list { display: flex; flex-direction: column; gap: 7px; }
-
-    .profile-item {
+    .p-row {
+      position: relative;
       display: flex;
       flex-direction: column;
       gap: 7px;
-      padding: 10px 11px;
-      border-radius: 12px;
-      border: 1px solid var(--border-subtle);
-      background: rgba(19, 28, 46, 0.45);
-      box-shadow: var(--glass-top);
+      padding: 10px 11px 10px 13px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
       cursor: pointer;
-      transition: all 0.16s ease;
+      transition: all 140ms var(--ease);
     }
-    .profile-item:hover {
-      background: rgba(24, 35, 56, 0.85);
-      border-color: var(--border-strong);
-      transform: translateY(-1px);
+    .p-row:hover {
+      background: var(--bg-hover);
     }
-    .profile-item.selected {
-      background: rgba(56, 189, 248, 0.09);
-      border-color: rgba(56, 189, 248, 0.45);
-      box-shadow: var(--glass-top), 0 0 0 1px rgba(56, 189, 248, 0.14);
+    .p-row.selected {
+      background: var(--bg-surface);
+      border-color: var(--border-default);
+      box-shadow: var(--shadow-card);
     }
-    .profile-item.active-live { border-color: rgba(16, 185, 129, 0.48); }
-    .profile-item.active-live.selected {
-      background: rgba(16, 185, 129, 0.10);
-      border-color: rgba(16, 185, 129, 0.65);
+    .p-row.live::before {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 11px;
+      bottom: 11px;
+      width: 3px;
+      border-radius: 99px;
+      background: var(--emerald);
     }
-
-    .item-row { display: flex; align-items: center; gap: 10px; }
-
-    .avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
-      flex-shrink: 0;
+    .p-row-top {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .monogram {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 700;
-      font-size: 13px;
-      color: #fff;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      flex-shrink: 0;
     }
-    .avatar.official { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
-    .avatar.relay { background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%); }
-
-    .item-meta { flex: 1; min-width: 0; }
-    .item-name {
+    .p-row.live .monogram {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: var(--emerald);
+    }
+    .p-meta { flex: 1; min-width: 0; }
+    .p-name {
       font-size: 12.5px;
       font-weight: 600;
       color: var(--text-primary);
@@ -303,617 +382,875 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .item-sub {
-      margin-top: 3px;
+    .p-sub-tags {
       display: flex;
       align-items: center;
+      gap: 2px 6px;
+      margin-top: 2px;
       flex-wrap: wrap;
-      gap: 4px;
     }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      padding: 1px 6px;
-      border-radius: 5px;
-      font-size: 10px;
-      font-weight: 600;
+    .micro-tag {
+      font-size: 10.5px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
       white-space: nowrap;
-      flex-shrink: 0;
-      font-variant-numeric: tabular-nums;
     }
-    .badge.green { background: rgba(16, 185, 129, 0.16); color: #34d399; }
-    .badge.blue { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; }
-    .badge.purple { background: rgba(139, 92, 246, 0.16); color: #c4b5fd; }
-    .badge.amber { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
-    .badge.red { background: rgba(244, 63, 94, 0.16); color: #fda4af; }
-    .badge.slate { background: rgba(148, 163, 184, 0.13); color: #94a3b8; }
+    .micro-tag.emerald { color: var(--emerald); }
+    .micro-tag.amber { color: var(--amber); }
 
-    .live-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--accent-emerald);
-      box-shadow: 0 0 9px rgba(16, 185, 129, 0.9);
-      flex-shrink: 0;
-    }
-
-    .quick-use-btn {
+    .row-quick-btn {
       opacity: 0;
       padding: 3px 8px;
       border-radius: 6px;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      background: rgba(56, 189, 248, 0.16);
-      color: #e0f2fe;
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 500;
       cursor: pointer;
-      transition: all 0.14s ease;
+      transition: all 140ms var(--ease);
       flex-shrink: 0;
     }
-    .profile-item:hover .quick-use-btn { opacity: 1; }
-    .quick-use-btn:hover { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .p-row:hover .row-quick-btn { opacity: 1; }
+    .row-quick-btn:hover { background: var(--cta-bg); color: var(--cta-text); border-color: var(--cta-bg); }
+    .live-pill-mini {
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      font-size: 10px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
 
-    /* 侧边栏迷你额度条 */
-    .mini-quota-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 2px; }
+    /* 官方账号行内双极细进度条 */
+    .mini-quota-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-left: 37px;
+    }
     .mq-item { display: flex; flex-direction: column; gap: 3px; }
     .mq-head {
       display: flex;
       justify-content: space-between;
       font-size: 10px;
+      color: var(--text-muted);
       font-family: var(--font-mono);
-      color: var(--text-secondary);
-      font-variant-numeric: tabular-nums;
     }
-    .mq-track { height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-    .mq-fill { height: 100%; border-radius: 99px; transition: width 0.35s ease; }
-    .fill-good { background: linear-gradient(90deg, #10b981, #34d399); }
-    .fill-mid { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
-    .fill-low { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+    .mq-bar {
+      height: 3px;
+      border-radius: 99px;
+      background: var(--ring-track);
+      overflow: hidden;
+    }
+    .mq-fill { height: 100%; border-radius: 99px; transition: width 300ms var(--ease); }
 
-    .sidebar-footer {
-      padding: 11px 12px;
-      border-top: 1px solid var(--border-subtle);
+    /* ==================== Zone 3：右侧主工作画布 ==================== */
+    .workspace {
       display: flex;
-      gap: 7px;
-      background: rgba(6, 9, 17, 0.65);
+      flex-direction: column;
+      height: 100vh;
+      min-width: 0;
+      background: var(--bg-canvas);
     }
 
-    /* ================= 右侧主区域 ================= */
-    .main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100%; }
-
-    /* 顶部全局控制栏（Command Bar） */
-    .global-bar {
-      padding: 10px 20px;
+    /* 顶部极简全局命令条 */
+    .topbar {
+      height: 52px;
+      flex-shrink: 0;
+      padding: 0 22px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border-subtle);
-      background: rgba(9, 14, 24, 0.72);
-      backdrop-filter: blur(12px);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 16px;
+    }
+    .live-capsule {
+      display: flex;
+      align-items: center;
       gap: 10px;
-      flex-wrap: wrap;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .pulse-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px var(--emerald-soft);
+      flex-shrink: 0;
+    }
+    .pulse-indicator.warn {
+      background: var(--amber);
+      box-shadow: 0 0 0 3px var(--amber-soft);
+    }
+    .live-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
+    }
+    .live-divider {
+      width: 1px;
+      height: 14px;
+      background: var(--border-default);
+      flex-shrink: 0;
+    }
+    .live-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+    }
+    .status-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+    .status-chip.emerald {
+      color: var(--emerald);
+      border-color: var(--emerald-border);
+      background: var(--emerald-soft);
     }
 
-    .global-toggles {
+    /* 真正的微交互 Toggle 开关组 */
+    .switch-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .sw-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text-secondary);
+      transition: color 150ms var(--ease);
+    }
+    .sw-item:hover { color: var(--text-primary); }
+    .sw-track {
+      width: 30px;
+      height: 17px;
+      border-radius: 99px;
+      background: var(--border-default);
+      position: relative;
+      transition: background 180ms var(--ease);
+      flex-shrink: 0;
+    }
+    .sw-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #fff;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      transition: transform 180ms var(--ease);
+    }
+    .sw-item.on .sw-track { background: var(--emerald); }
+    .sw-item.on .sw-thumb { transform: translateX(13px); }
+    .sw-item.on { color: var(--text-primary); }
+
+    /* 滚动主画布 */
+    .canvas-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px 28px;
+    }
+    .canvas-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* 轻量告警横幅 */
+    .alert-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      color: var(--amber);
+      font-size: 12px;
+    }
+
+    /* ==================== 详情页 Hero 头部（无厚重外框） ==================== */
+    .detail-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .hero-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .hero-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-card);
+    }
+    .hero-avatar.live {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: var(--emerald);
+    }
+    .hero-title-line {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
-
-    .chip-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      height: 30px;
-      padding: 0 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border-subtle);
-      background: rgba(255, 255, 255, 0.028);
-      color: var(--text-secondary);
-      font-size: 11.5px;
+    .hero-title {
+      font-size: 19px;
       font-weight: 600;
-      cursor: pointer;
-      transition: all 0.16s ease;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
     }
-    .chip-toggle:hover { border-color: var(--border-strong); color: var(--text-primary); }
-    .chip-toggle.on {
-      background: rgba(16, 185, 129, 0.13);
-      border-color: rgba(16, 185, 129, 0.42);
-      color: #6ee7b7;
+    .hero-sub {
+      font-size: 12px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 460px;
     }
-    .chip-toggle.on-blue {
-      background: rgba(56, 189, 248, 0.13);
-      border-color: rgba(56, 189, 248, 0.42);
-      color: #7dd3fc;
-    }
-    .chip-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #475569;
-      transition: all 0.16s ease;
-    }
-    .chip-toggle.on .chip-dot { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.85); }
-    .chip-toggle.on-blue .chip-dot { background: #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.85); }
-
-    .global-nav { display: flex; align-items: center; gap: 7px; }
-
-    .main-scroll {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px 20px 26px;
+    .hero-actions {
       display: flex;
-      flex-direction: column;
-      gap: 13px;
-    }
-
-    .card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-xl);
-      box-shadow: var(--glass-top), 0 8px 28px rgba(0, 0, 0, 0.22);
-      backdrop-filter: blur(14px);
-    }
-
-    /* 实时状态卡 */
-    .status-card { padding: 14px 18px; }
-    .status-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .status-identity { display: flex; align-items: center; gap: 11px; min-width: 0; }
-    .status-pulse {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--accent-emerald);
-      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.16);
+      align-items: center;
+      gap: 8px;
       flex-shrink: 0;
     }
-    .status-pulse.warn { background: var(--accent-amber); box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.18); }
-    .status-label-main { font-size: 14.5px; font-weight: 700; color: #fff; }
-    .status-url { font-size: 11.5px; font-family: var(--font-mono); color: var(--text-secondary); margin-top: 1px; }
-    .status-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .stat-pill {
+
+    /* ==================== 统一现代按钮体系 ==================== */
+    .btn {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 4px 9px;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
       border-radius: 8px;
-      background: rgba(255, 255, 255, 0.035);
-      border: 1px solid var(--border-subtle);
-      font-size: 11.5px;
-      color: var(--text-secondary);
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 140ms var(--ease);
     }
-    .stat-pill b { color: var(--text-primary); font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .btn:hover:not(:disabled) {
+      background: var(--bg-surface-2);
+      border-color: var(--border-strong);
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-cta {
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      border-color: var(--cta-bg);
+      font-weight: 600;
+      padding: 0 16px;
+    }
+    .btn-cta:hover:not(:disabled) {
+      background: var(--cta-bg-hover);
+      border-color: var(--cta-bg-hover);
+      transform: translateY(-1px);
+    }
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-secondary);
+      padding: 0 10px;
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: transparent;
+      color: var(--text-primary);
+    }
+    .btn-danger {
+      color: var(--crimson);
+      border-color: transparent;
+      background: transparent;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: var(--crimson-soft);
+      border-color: var(--crimson-border);
+    }
+    .btn-sm {
+      height: 28px;
+      padding: 0 10px;
+      font-size: 11.5px;
+      border-radius: 7px;
+    }
+    .btn-icon {
+      width: 34px;
+      padding: 0;
+    }
 
-    .warn-banner {
-      margin-top: 11px;
-      padding: 8px 12px;
-      border-radius: 9px;
-      background: rgba(245, 158, 11, 0.10);
-      border: 1px solid rgba(245, 158, 11, 0.28);
-      color: #fcd34d;
-      font-size: 12px;
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .badge.emerald { background: var(--emerald-soft); border-color: var(--emerald-border); color: var(--emerald); }
+    .badge.amber { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+
+    /* ==================== Bento 卡片与双栏网格 ==================== */
+    .surface-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+    }
+    .card-hd {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      margin-bottom: 13px;
     }
-
-    /* 额度大卡片 */
-    .quota-card { padding: 15px 18px; }
-    .quota-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
-    .quota-title { font-size: 13.5px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
-    .quota-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
-    .quota-box {
-      padding: 13px 15px;
-      border-radius: 12px;
-      background: rgba(8, 13, 23, 0.72);
-      border: 1px solid var(--border-subtle);
-    }
-    .qb-top { display: flex; align-items: baseline; justify-content: space-between; }
-    .qb-label { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
-    .qb-pct { font-size: 22px; font-weight: 800; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-    .qb-pct.good { color: #34d399; }
-    .qb-pct.mid { color: #fbbf24; }
-    .qb-pct.low { color: #fb7185; }
-    .qb-track { margin-top: 8px; height: 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-    .qb-fill { height: 100%; border-radius: 99px; transition: width 0.35s ease; }
-    .qb-foot {
-      margin-top: 7px;
+    .card-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
       display: flex;
-      justify-content: space-between;
+      align-items: center;
+      gap: 7px;
+    }
+    .card-sub {
       font-size: 11px;
-      color: var(--text-muted);
       font-family: var(--font-mono);
+      color: var(--text-muted);
     }
 
-    /* 主配置卡 */
-    .editor-card { padding: 18px 20px; }
-    .editor-head {
+    /* 官方账号：SVG 环形额度仪表双卡 */
+    .quota-bento {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .ring-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      box-shadow: var(--shadow-card);
+    }
+    .ring-wrap {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      flex-shrink: 0;
+    }
+    .ring-svg { width: 72px; height: 72px; transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: var(--ring-track); stroke-width: 6; }
+    .ring-fg {
+      fill: none;
+      stroke: var(--emerald);
+      stroke-width: 6;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 450ms var(--ease), stroke 250ms var(--ease);
+    }
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .ring-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .ring-top-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-bottom: 13px;
-      margin-bottom: 14px;
-      border-bottom: 1px solid var(--border-subtle);
+      gap: 8px;
     }
-    .editor-title-wrap { display: flex; align-items: center; gap: 12px; }
-    .editor-title { font-size: 15.5px; font-weight: 700; color: #fff; }
-    .editor-subtitle { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; font-family: var(--font-mono); }
+    .ring-label { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .ring-meta { font-size: 11.5px; color: var(--text-secondary); font-family: var(--font-mono); }
+    .ring-reset { font-size: 11px; color: var(--text-muted); }
 
-    .mode-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-    .mode-option {
-      padding: 10px 13px;
-      border-radius: 11px;
+    /* 中转站：4 宫格精简遥测条 */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .tele-tile {
+      background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
-      background: rgba(8, 13, 23, 0.65);
-      cursor: pointer;
-      transition: all 0.16s ease;
+      border-radius: 12px;
+      padding: 13px 15px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
-    .mode-option:hover { border-color: var(--border-strong); background: rgba(23, 34, 54, 0.65); }
-    .mode-option.active { border-color: rgba(56, 189, 248, 0.55); background: rgba(56, 189, 248, 0.09); }
-    .mode-opt-title { font-size: 12.5px; font-weight: 600; color: #fff; display: flex; justify-content: space-between; }
-    .mode-opt-desc { margin-top: 3px; font-size: 11px; color: var(--text-secondary); }
+    .tele-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tele-val {
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+    .tele-val.ok { color: var(--emerald); }
+    .tele-val.warn { color: var(--amber); }
+    .tele-val.err { color: var(--crimson); }
+    .tele-sub { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+    /* 主配置区：2 栏等高自适应 Bento 布局 */
+    .editor-bento {
+      display: grid;
+      grid-template-columns: minmax(340px, 1fr) minmax(360px, 1.12fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+    .model-card-flex {
+      display: flex;
+      flex-direction: column;
+    }
+    @media (max-width: 1100px) {
+      .editor-bento { grid-template-columns: 1fr; }
+    }
+
+    /* 表单控件 */
+    .field-stack { display: flex; flex-direction: column; gap: 13px; }
+    .field-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .field { display: flex; flex-direction: column; gap: 5px; }
-    .field.full { grid-column: 1 / -1; }
     .field label {
       font-size: 11.5px;
-      font-weight: 600;
+      font-weight: 500;
       color: var(--text-secondary);
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
-
-    .input-box { position: relative; display: flex; align-items: center; }
-
-    input[type="text"], input[type="password"], input[type="number"], select {
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    select {
       width: 100%;
-      height: 36px;
-      padding: 0 12px;
-      border-radius: 9px;
+      height: 35px;
+      padding: 0 11px;
+      border-radius: 8px;
       border: 1px solid var(--border-subtle);
       background: var(--bg-input);
       color: var(--text-primary);
-      font-family: var(--font-sans);
+      font-family: inherit;
       font-size: 12.5px;
       outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
       user-select: text;
+      transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
     }
-    input.mono, select.mono { font-family: var(--font-mono); font-size: 12px; }
-    input:focus, select:focus { border-color: rgba(56, 189, 248, 0.65); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12); }
-
-    .input-suffix-btn {
+    input:focus, select:focus {
+      border-color: var(--border-strong);
+      box-shadow: 0 0 0 3px var(--bg-active);
+    }
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    .input-icon-left {
       position: absolute;
-      right: 6px;
-      height: 24px;
+      left: 10px;
+      color: var(--text-muted);
+      pointer-events: none;
+      display: flex;
+    }
+    .input-btn-right {
+      position: absolute;
+      right: 5px;
+      height: 25px;
       padding: 0 8px;
-      border-radius: 6px;
       border: none;
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text-secondary);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
       font-size: 11px;
       cursor: pointer;
-    }
-    .input-suffix-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
-
-    /* 模型多选面板 */
-    .model-picker-box {
-      padding: 12px 13px;
-      border-radius: 12px;
-      background: rgba(8, 13, 23, 0.72);
-      border: 1px solid var(--border-subtle);
       display: flex;
-      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .input-btn-right:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+    /* 接入模式双选卡 */
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mode-tile {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      cursor: pointer;
+      transition: all 140ms var(--ease);
+      display: flex;
+      align-items: flex-start;
       gap: 9px;
     }
-    .mp-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .mp-summary { font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 7px; }
-    .mp-summary b { color: var(--accent-cyan); font-family: var(--font-mono); }
-    .group-btns { display: flex; align-items: center; gap: 5px; }
-
-    .model-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 146px; overflow-y: auto; padding-right: 2px; }
-    .mchip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 8px 4px 9px;
-      border-radius: 8px;
-      border: 1px solid var(--border-subtle);
-      background: rgba(255, 255, 255, 0.025);
-      color: var(--text-secondary);
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      cursor: pointer;
-      transition: all 0.14s ease;
+    .mode-tile:hover { border-color: var(--border-default); }
+    .mode-tile.active {
+      background: var(--bg-surface-2);
+      border-color: var(--border-strong);
     }
-    .mchip:hover { border-color: var(--border-strong); color: var(--text-primary); }
-    .mchip.checked {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(99, 102, 241, 0.16));
-      border-color: rgba(56, 189, 248, 0.48);
-      color: #f8fafc;
-    }
-    .mchip.is-default { border-color: rgba(250, 204, 21, 0.62); box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.16); }
-    .mchip-check {
+    .radio-dot {
       width: 14px;
       height: 14px;
-      border-radius: 4px;
-      border: 1px solid rgba(148, 163, 184, 0.4);
-      display: inline-flex;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-strong);
+      margin-top: 2px;
+      display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 10px;
       flex-shrink: 0;
     }
-    .mchip.checked .mchip-check { background: #0ea5e9; border-color: #38bdf8; color: #fff; }
-    .mchip-star { border: none; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 13px; line-height: 1; padding: 1px 2px; }
-    .mchip-star:hover, .mchip.is-default .mchip-star { color: #facc15; }
-
-    .mp-add-row { display: flex; gap: 8px; align-items: center; }
-    .mp-add-row input { height: 32px; font-size: 12px; }
-    .mp-add-row .btn { white-space: nowrap; flex-shrink: 0; }
+    .mode-tile.active .radio-dot {
+      border-color: var(--text-primary);
+    }
+    .mode-tile.active .radio-dot::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-primary);
+    }
+    .mode-name { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+    .mode-desc { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
 
     /* 分段选择器 */
-    .segmented {
+    .seg-control {
       display: grid;
       grid-auto-flow: column;
       grid-auto-columns: 1fr;
-      gap: 4px;
-      padding: 4px;
-      border-radius: 10px;
+      padding: 3px;
+      border-radius: 9px;
       background: var(--bg-input);
       border: 1px solid var(--border-subtle);
+      gap: 3px;
     }
-    .seg-btn {
-      height: 29px;
+    .seg-opt {
+      height: 28px;
       border: none;
-      border-radius: 7px;
+      border-radius: 6px;
       background: transparent;
       color: var(--text-secondary);
-      font-family: var(--font-sans);
-      font-size: 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
       font-weight: 500;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all 140ms var(--ease);
     }
-    .seg-btn:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.04); }
-    .seg-btn.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.22));
-      color: #fff;
+    .seg-opt:hover { color: var(--text-primary); }
+    .seg-opt.active {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
       font-weight: 600;
-      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.38);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
     }
 
     /* 折叠高级参数 */
-    .adv-accordion {
-      border-radius: 10px;
-      border: 1px solid var(--border-subtle);
-      background: rgba(8, 13, 23, 0.5);
-      overflow: hidden;
-    }
-    .adv-head {
-      width: 100%;
-      padding: 9px 13px;
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
-      font-family: var(--font-sans);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .adv-head:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.025); }
-    .adv-body {
-      padding: 0 13px 13px;
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 10px;
+    .disclosure {
       border-top: 1px solid var(--border-subtle);
-      padding-top: 11px;
+      padding-top: 10px;
+      margin-top: 2px;
     }
-
-    .toggle-row {
+    .disclosure-btn {
+      width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 9px 13px;
-      border-radius: 10px;
-      background: rgba(8, 13, 23, 0.55);
-      border: 1px solid var(--border-subtle);
-    }
-    .switch { position: relative; width: 38px; height: 21px; flex-shrink: 0; }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .slider { position: absolute; inset: 0; border-radius: 99px; background: #334155; cursor: pointer; transition: 0.2s; }
-    .slider::before { content: ""; position: absolute; width: 15px; height: 15px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: 0.2s; }
-    .switch input:checked + .slider { background: linear-gradient(135deg, #38bdf8, #6366f1); }
-    .switch input:checked + .slider::before { transform: translateX(17px); }
-
-    /* 按钮 */
-    .btn {
-      height: 35px;
-      padding: 0 13px;
-      border-radius: 9px;
-      border: 1px solid var(--border-subtle);
-      background: rgba(255, 255, 255, 0.045);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
-      font-size: 12.5px;
-      font-weight: 600;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
       cursor: pointer;
+      padding: 4px 0;
+    }
+    .disclosure-btn:hover { color: var(--text-primary); }
+    .disclosure-body {
+      padding-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* 模型多选矩阵卡 */
+    .model-search-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .model-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 6px;
+      flex: 1;
+      max-height: 340px;
+      overflow-y: auto;
+      padding: 2px 2px 4px;
+    }
+    .m-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: all 130ms var(--ease);
+    }
+    .m-chip:hover { border-color: var(--border-strong); color: var(--text-primary); }
+    .m-chip.checked {
+      background: var(--bg-surface-2);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+    .m-chip.is-default {
+      border-color: var(--amber-border);
+      background: var(--amber-soft);
+      color: var(--text-primary);
+    }
+    .m-check {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      white-space: nowrap;
-      transition: all 0.16s ease;
+      color: transparent;
+      flex-shrink: 0;
     }
-    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.09); border-color: var(--border-strong); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary {
+    .m-chip.checked .m-check {
+      background: var(--cta-bg);
+      border-color: var(--cta-bg);
+      color: var(--cta-text);
+    }
+    .m-star {
       border: none;
-      background: linear-gradient(135deg, #0ea5e9 0%, #4f46e5 100%);
-      color: #fff;
-      box-shadow: 0 4px 16px rgba(14, 165, 233, 0.26);
-      padding: 0 18px;
-    }
-    .btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
-    .btn-success {
-      border: none;
-      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.24);
-      padding: 0 18px;
-    }
-    .btn-success:hover:not(:disabled) { filter: brightness(1.08); }
-    .btn-probe { background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.38); color: #c7d2fe; }
-    .btn-probe:hover:not(:disabled) { background: rgba(99, 102, 241, 0.26); color: #fff; }
-    .btn-danger { background: rgba(244, 63, 94, 0.10); border-color: rgba(244, 63, 94, 0.26); color: #fda4af; }
-    .btn-danger:hover:not(:disabled) { background: rgba(244, 63, 94, 0.22); color: #fff; }
-
-    .editor-actions {
-      margin-top: 15px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border-subtle);
-      display: flex;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0 2px;
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
     }
-    .action-group { display: flex; align-items: center; gap: 7px; }
+    .m-chip.is-default .m-star { color: var(--amber); }
+    .m-star:hover { color: var(--amber); }
 
-    /* 测速 4 宫格 */
-    .probe-card { padding: 15px 18px; }
-    .probe-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
-    .probe-title { font-size: 13px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
-    .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-    .metric-box {
-      padding: 11px 12px;
-      border-radius: 11px;
-      background: rgba(8, 13, 23, 0.72);
-      border: 1px solid var(--border-subtle);
+    /* ==================== 用量看板独立视图 ==================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
     }
-    .metric-label { font-size: 11px; color: var(--text-muted); }
-    .metric-val { margin-top: 4px; font-size: 15.5px; font-weight: 700; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-    .metric-val.ok { color: #34d399; }
-    .metric-val.warn { color: #fbbf24; }
-    .metric-val.err { color: #fb7185; }
-    .metric-sub { margin-top: 3px; font-size: 10.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    /* ================= 用量统计 Bento 看板 ================= */
-    .stats-view { display: flex; flex-direction: column; gap: 14px; }
-    .stats-head { display: flex; align-items: center; justify-content: space-between; }
-    .stats-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; }
     .kpi-card {
-      padding: 16px 17px;
-      border-radius: var(--radius-xl);
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
-      box-shadow: var(--glass-top);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
     }
-    .kpi-label { font-size: 11.5px; color: var(--text-secondary); font-weight: 600; }
-    .kpi-num { margin-top: 6px; font-size: 24px; font-weight: 800; font-family: var(--font-mono); color: #fff; font-variant-numeric: tabular-nums; }
-    .kpi-num.cyan { color: #38bdf8; }
-    .kpi-num.emerald { color: #34d399; }
-    .kpi-sub { margin-top: 4px; font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
+    .kpi-label { font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px; }
+    .kpi-num {
+      font-family: var(--font-mono);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+    .kpi-num.emerald { color: var(--emerald); }
+    .kpi-foot { font-size: 11px; color: var(--text-secondary); font-family: var(--font-mono); margin-top: 5px; }
 
-    .stats-charts-row { display: grid; grid-template-columns: 1.6fr 1fr; gap: 13px; }
-    .chart-card { padding: 17px 19px; }
-    .chart-title { font-size: 13.5px; font-weight: 700; color: #fff; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
-
-    .bar-chart {
+    .analytics-bento {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 14px;
+    }
+    .chart-stage {
+      height: 210px;
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 10px;
+      gap: 12px;
       align-items: end;
-      height: 190px;
-      padding: 10px 4px 0;
+      padding: 16px 6px 4px;
+      background-image: linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
+      background-size: 100% 52px;
     }
-    .bar-col {
+    .chart-col {
       display: flex;
       flex-direction: column;
       align-items: center;
+      gap: 6px;
       height: 100%;
       justify-content: flex-end;
-      gap: 6px;
     }
-    .bar-val { font-size: 10px; font-family: var(--font-mono); color: var(--text-secondary); }
-    .bar-track {
+    .chart-val { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); }
+    .chart-track {
       width: 100%;
-      max-width: 38px;
-      flex: 1;
+      max-width: 36px;
+      height: 144px;
+      border-radius: 7px;
+      background: var(--bg-input);
       display: flex;
       align-items: flex-end;
-      background: rgba(255, 255, 255, 0.03);
-      border-radius: 7px;
       overflow: hidden;
     }
-    .bar-fill {
+    .chart-bar {
       width: 100%;
-      border-radius: 7px 7px 3px 3px;
-      background: linear-gradient(180deg, #38bdf8 0%, #6366f1 100%);
-      min-height: 3px;
-      transition: height 0.35s ease;
+      border-radius: 7px;
+      background: var(--bar-fill);
+      transition: height 420ms var(--ease);
     }
-    .bar-date { font-size: 10.5px; font-family: var(--font-mono); color: var(--text-muted); }
+    .chart-col.is-today .chart-bar { background: var(--bar-fill-active); }
+    .chart-date { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
 
-    .model-rank-list { display: flex; flex-direction: column; gap: 11px; }
-    .mr-item { display: flex; flex-direction: column; gap: 5px; }
-    .mr-head { display: flex; justify-content: space-between; font-size: 12px; font-family: var(--font-mono); }
-    .mr-track { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
-    .mr-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #10b981, #38bdf8); }
+    .rank-list { display: flex; flex-direction: column; gap: 14px; }
+    .rank-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      margin-bottom: 5px;
+    }
+    .rank-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--bg-input);
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+    .rank-fill { height: 100%; border-radius: 99px; background: var(--cta-bg); }
+    .rank-meta { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
 
-    /* 弹窗 */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 900;
-      background: rgba(4, 7, 13, 0.74);
-      backdrop-filter: blur(6px);
+    /* ==================== 备份迁移独立视图 ==================== */
+    .backup-bento {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .backup-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .backup-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      color: var(--text-primary);
+    }
+
+    /* ==================== 弹窗（添加官方账号 / 更新） ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .modal-panel {
-      width: 480px;
-      max-width: 100%;
-      background: #0e1627;
-      border: 1px solid var(--border-strong);
+      width: 460px;
+      max-width: 92vw;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
       border-radius: 16px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
       padding: 20px 22px;
+      box-shadow: var(--shadow-float);
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
-    .modal-head { display: flex; align-items: center; justify-content: space-between; }
-    .modal-title { font-size: 15px; font-weight: 700; color: #fff; }
-    .modal-close {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      border: none;
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text-secondary);
-      font-size: 16px;
-      cursor: pointer;
+    .modal-hd { display: flex; align-items: center; justify-content: space-between; }
+    .modal-title { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+    .modal-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-muted);
+      font-size: 11px;
     }
-    .modal-close:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
-    .modal-divider { display: flex; align-items: center; gap: 10px; color: var(--text-muted); font-size: 11px; }
     .modal-divider::before, .modal-divider::after { content: ""; flex: 1; height: 1px; background: var(--border-subtle); }
-    textarea.modal-textarea {
+    textarea.json-area {
       width: 100%;
-      height: 104px;
+      height: 98px;
       padding: 10px 12px;
-      border-radius: 10px;
+      border-radius: 8px;
       border: 1px solid var(--border-subtle);
       background: var(--bg-input);
       color: var(--text-primary);
@@ -923,338 +1260,405 @@
       outline: none;
       user-select: text;
     }
-    .update-notes-list {
+    .notes-box {
       list-style: none;
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 180px;
+      max-height: 170px;
       overflow-y: auto;
-      padding: 10px 12px;
+      padding: 11px 13px;
       border-radius: 10px;
       background: var(--bg-input);
       border: 1px solid var(--border-subtle);
       font-size: 12.5px;
     }
-    .update-notes-list li::before { content: "• "; color: var(--accent-cyan); font-weight: 700; }
+    .notes-box li::before { content: "· "; color: var(--emerald); font-weight: 700; }
 
     /* Toast */
-    .toast-stack { position: fixed; top: 16px; right: 18px; z-index: 999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast-stack { position: fixed; bottom: 18px; right: 20px; z-index: 999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
     .toast {
       pointer-events: auto;
-      min-width: 250px;
-      max-width: 420px;
+      min-width: 240px;
+      max-width: 400px;
       padding: 10px 14px;
-      border-radius: 11px;
-      background: #141e31;
-      border: 1px solid var(--border-strong);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
-      color: #f8fafc;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      box-shadow: var(--shadow-float);
+      color: var(--text-primary);
       font-size: 12.5px;
-      animation: toastIn 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      animation: toastUp 180ms var(--ease);
     }
-    .toast.success { border-left: 3px solid var(--accent-emerald); }
-    .toast.error { border-left: 3px solid var(--accent-rose); }
-    .toast.info { border-left: 3px solid var(--accent-cyan); }
-    @keyframes toastIn { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .toast-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--text-secondary); }
+    .toast.success .toast-dot { background: var(--emerald); }
+    .toast.error .toast-dot { background: var(--crimson); }
+    @keyframes toastUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
     .spinner {
       width: 12px;
       height: 12px;
-      border: 2px solid rgba(255, 255, 255, 0.25);
-      border-top-color: #fff;
+      border: 2px solid var(--border-strong);
+      border-top-color: currentColor;
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
       display: inline-block;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-
-    .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <div class="toast-stack" id="toastStack"></div>
 
-  <div class="app-shell">
-    <!-- 左侧边栏 -->
-    <aside class="sidebar">
-      <div class="brand-bar">
-        <div class="brand-left">
-          <div class="brand-logo">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+  <div class="shell" id="appShell">
+    <!-- ==================== Zone 1：极简图标导航轨 ==================== -->
+    <nav class="rail" aria-label="主导航">
+      <div class="rail-brand" title="Codex Switcher">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+      </div>
+
+      <div class="rail-group">
+        <button class="rail-btn active" id="navWorkspace" onclick="setMainView('workspace')" title="账号与中转" aria-label="账号与中转">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+        </button>
+
+        <button class="rail-btn" id="navAnalytics" onclick="setMainView('analytics')" title="7 日用量看板" aria-label="7 日用量看板">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+        </button>
+
+        <button class="rail-btn" id="navBackup" onclick="setMainView('backup')" title="备份与跨机迁移" aria-label="备份与跨机迁移">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="rail-spacer"></div>
+
+      <div class="rail-group">
+        <button class="rail-btn" id="btnThemeToggle" onclick="toggleTheme()" title="切换明暗主题" aria-label="切换明暗主题">
+          <svg id="icoSun" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="icoMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <button class="rail-btn" onclick="restartCodex()" title="重启 Codex 桌面版" aria-label="重启 Codex">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 4v6h-6"></path>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+        </button>
+
+        <button class="rail-btn" onclick="openCodexDir()" title="打开 ~/.codex 目录" aria-label="打开配置目录">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </button>
+
+        <button class="rail-btn danger" onclick="quitApp()" title="彻底退出程序" aria-label="彻底退出">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
+
+        <button class="rail-ver" id="appVersionBadge" onclick="onClickVersionBadge()" title="点击检查更新">1.4</button>
+      </div>
+    </nav>
+
+    <!-- ==================== Zone 2：主列表栏 ==================== -->
+    <aside class="list-pane">
+      <div class="list-header">
+        <div class="list-title-row">
+          <span class="app-wordmark">Codex Switcher</span>
+          <button class="btn btn-ghost btn-sm" onclick="refreshAll()" title="刷新全部状态" style="height:24px; padding:0 6px;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
             </svg>
-          </div>
-          <div class="brand-title-wrap">
-            <div class="brand-title">Codex Switcher</div>
-            <button type="button" class="version-badge" id="appVersionBadge" onclick="onClickVersionBadge()" title="点击检查更新">v1.3.0</button>
-          </div>
+          </button>
         </div>
-        <button class="mini-btn" onclick="refreshAll()" title="刷新状态">刷新</button>
-      </div>
 
-      <!-- 双 Tab：官方账号 / 中转站 -->
-      <div class="sidebar-tabs">
-        <div class="tab-segmented">
-          <button class="tab-btn active" id="tabOfficial" onclick="switchSidebarTab('official')">
-            <span class="tab-dot" id="dotOfficial"></span>
+        <div class="seg-tabs">
+          <button class="seg-tab active" id="tabOfficial" onclick="switchSidebarTab('official')">
+            <span class="live-dot" id="dotOfficial"></span>
             <span>官方账号</span>
-            <span class="count-pill" id="officialCount">0</span>
+            <span class="cnt-pill tabular" id="officialCount">0</span>
           </button>
-          <button class="tab-btn" id="tabRelay" onclick="switchSidebarTab('relay')">
-            <span class="tab-dot" id="dotRelay"></span>
+          <button class="seg-tab" id="tabRelay" onclick="switchSidebarTab('relay')">
+            <span class="live-dot" id="dotRelay"></span>
             <span>中转站</span>
-            <span class="count-pill" id="relayCount">0</span>
+            <span class="cnt-pill tabular" id="relayCount">0</span>
           </button>
+        </div>
+
+        <div class="list-actions" id="toolbarOfficial">
+          <button class="btn btn-sm" style="flex:1" onclick="openAddOfficialModal()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            添加账号
+          </button>
+          <button class="btn btn-sm" id="btnRefreshQuotas" onclick="refreshAllQuotas()">查额度</button>
+        </div>
+
+        <div class="list-actions hidden" id="toolbarRelay">
+          <button class="btn btn-sm" style="flex:1" onclick="addNewRelay()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            新增中转
+          </button>
+          <button class="btn btn-sm" id="btnRefreshBalances" onclick="refreshAllBalances()">查余额</button>
         </div>
       </div>
 
-      <!-- 工具行 -->
-      <div class="sidebar-toolbar" id="toolbarOfficial">
-        <button class="mini-btn accent" onclick="openAddOfficialModal()">+ 添加</button>
-        <button class="mini-btn emerald" id="btnFullest" onclick="switchFullestOfficial()">⚡ 最满号</button>
-        <button class="mini-btn" id="btnRefreshQuotas" onclick="refreshAllQuotas()">查额度</button>
-      </div>
-      <div class="sidebar-toolbar hidden" id="toolbarRelay">
-        <button class="mini-btn accent" onclick="addNewRelay()">+ 新增中转</button>
-        <button class="mini-btn" id="btnRefreshBalances" onclick="refreshAllBalances()">查余额</button>
-      </div>
-
-      <div class="sidebar-scroll">
-        <div class="profile-list" id="officialList"></div>
-        <div class="profile-list hidden" id="relayList"></div>
-      </div>
-
-      <div class="sidebar-footer">
-        <button class="btn btn-primary" style="flex:1" onclick="restartCodex()">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-          重启 Codex
-        </button>
-        <button class="btn" onclick="openCodexDir()" title="打开 ~/.codex">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-        </button>
-        <button class="btn" onclick="quitApp()" title="彻底退出">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        </button>
+      <div class="list-scroll">
+        <div class="profile-stack" id="officialList"></div>
+        <div class="profile-stack hidden" id="relayList"></div>
       </div>
     </aside>
 
-    <!-- 右侧主工作区 -->
-    <main class="main-area">
-      <!-- 顶部全局控制条 -->
-      <header class="global-bar">
-        <div class="global-toggles">
-          <button type="button" class="chip-toggle" id="glbProxyBtn" onclick="toggleGlobalSetting('global_force_priority_proxy')">
-            <span class="chip-dot"></span>
-            <span>全局 Priority 转发</span>
-          </button>
-          <button type="button" class="chip-toggle" id="glbRestartBtn" onclick="toggleGlobalSetting('auto_restart_codex')">
-            <span class="chip-dot"></span>
-            <span>切换自动重启</span>
-          </button>
-          <button type="button" class="chip-toggle" id="glbTrayBtn" onclick="toggleGlobalSetting('minimize_to_tray')">
-            <span class="chip-dot"></span>
-            <span>关闭缩至托盘</span>
-          </button>
+    <!-- ==================== Zone 3：右侧主工作区 ==================== -->
+    <main class="workspace">
+      <!-- 顶部极简实时状态 + 全局开关栏 -->
+      <header class="topbar">
+        <div class="live-capsule">
+          <span class="pulse-indicator" id="statusPulse"></span>
+          <span class="live-title" id="statusActiveName">读取中...</span>
+          <span class="live-divider"></span>
+          <div class="live-chips" id="statusPills"></div>
         </div>
-        <div class="global-nav">
-          <button type="button" class="mini-btn" id="btnViewStats" onclick="toggleStatsView()">📊 用量统计</button>
-          <button type="button" class="mini-btn" onclick="openBackupModal()">💾 备份迁移</button>
+
+        <div class="switch-bar">
+          <div class="sw-item" id="glbProxyBtn" onclick="toggleGlobalSetting('global_force_priority_proxy')" title="中转站启用本地透明转发强制注入 Priority">
+            <span class="sw-track"><span class="sw-thumb"></span></span>
+            <span>Priority 转发</span>
+          </div>
+          <div class="sw-item" id="glbRestartBtn" onclick="toggleGlobalSetting('auto_restart_codex')" title="切号时先关闭 Codex 再写入并自动重启">
+            <span class="sw-track"><span class="sw-thumb"></span></span>
+            <span>自动重启</span>
+          </div>
+          <div class="sw-item" id="glbTrayBtn" onclick="toggleGlobalSetting('minimize_to_tray')" title="点右上角关闭时缩至系统托盘">
+            <span class="sw-track"><span class="sw-thumb"></span></span>
+            <span>缩至托盘</span>
+          </div>
         </div>
       </header>
 
-      <div class="main-scroll">
-        <!-- 主配置视图 -->
-        <div id="configView" style="display:flex; flex-direction:column; gap:13px;">
-          <!-- 顶部实时状态卡片 -->
-          <section class="card status-card">
-            <div class="status-top">
-              <div class="status-identity">
-                <div class="status-pulse" id="statusPulse"></div>
-                <div>
-                  <div class="status-label-main" id="statusActiveName">读取中...</div>
-                  <div class="status-url" id="statusActiveUrl">—</div>
-                </div>
-              </div>
-              <div class="status-pills" id="statusPills"></div>
-            </div>
-            <div class="warn-banner hidden" id="warnBanner">
-              <span id="warnText"></span>
-              <button type="button" class="mini-btn accent hidden" id="btnFixProxy" onclick="startLocalProxy()">启动转发</button>
-            </div>
-          </section>
+      <div class="canvas-scroll">
+        <div class="canvas-inner">
+          <!-- 仅存在警告时显示的紧凑提示条 -->
+          <div class="alert-strip hidden" id="warnBanner">
+            <span id="warnText"></span>
+            <button type="button" class="btn btn-sm hidden" id="btnFixProxy" onclick="startLocalProxy()">启动转发</button>
+          </div>
 
-          <!-- 官方账号实时额度仪表盘 -->
-          <section class="card quota-card hidden" id="quotaCard">
-            <div class="quota-head">
-              <div class="quota-title">
-                <span>实时额度</span>
-                <span class="badge green" id="quotaPlanBadge">PLUS</span>
-                <span class="badge slate" id="quotaFetchedAt">待刷新</span>
-              </div>
-              <button class="mini-btn accent" id="btnRefreshSingleQuota" onclick="refreshSingleQuota()">刷新额度</button>
-            </div>
-            <div class="quota-grid">
-              <div class="quota-box">
-                <div class="qb-top">
-                  <span class="qb-label">5 小时窗口</span>
-                  <span class="qb-pct" id="q5hPct">—</span>
-                </div>
-                <div class="qb-track"><div class="qb-fill fill-good" id="q5hFill" style="width:0%"></div></div>
-                <div class="qb-foot">
-                  <span id="q5hUsed">已用 —</span>
-                  <span id="q5hReset">重置 —</span>
-                </div>
-              </div>
-              <div class="quota-box">
-                <div class="qb-top">
-                  <span class="qb-label">7 天周窗口</span>
-                  <span class="qb-pct" id="q7dPct">—</span>
-                </div>
-                <div class="qb-track"><div class="qb-fill fill-good" id="q7dFill" style="width:0%"></div></div>
-                <div class="qb-foot">
-                  <span id="q7dUsed">已用 —</span>
-                  <span id="q7dReset">重置 —</span>
-                </div>
-              </div>
-            </div>
-            <div id="quotaErrorBox" class="warn-banner hidden" style="margin-top:10px;"></div>
-          </section>
-
-          <!-- 主配置卡片 -->
-          <section class="card editor-card">
-            <div class="editor-head">
-              <div class="editor-title-wrap">
-                <div class="avatar relay" id="editorAvatar">S</div>
-                <div>
-                  <div class="editor-title" id="editorTitle">—</div>
-                  <div class="editor-subtitle" id="editorSubtitle">—</div>
-                </div>
-              </div>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span class="badge green hidden" id="editorBalanceBadge"></span>
-                <span class="badge green hidden" id="editorLiveBadge">● 使用中</span>
-              </div>
-            </div>
-
-            <!-- 中转站接入模式双卡 -->
-            <div class="mode-cards hidden" id="modeCards">
-              <div class="mode-option" id="modeCompat" onclick="selectRelayMode('openai_compat')">
-                <div class="mode-opt-title">
-                  <span>原生兼容</span>
-                  <span class="badge blue">推荐</span>
-                </div>
-                <div class="mode-opt-desc">保留旧会话 · 原生 WS</div>
-              </div>
-              <div class="mode-option" id="modeCustom" onclick="selectRelayMode('custom_provider')">
-                <div class="mode-opt-title">
-                  <span>独立 Provider</span>
-                  <span class="badge purple">隔离</span>
-                </div>
-                <div class="mode-opt-desc">独立会话 · 自定义 WS</div>
-              </div>
-            </div>
-
-            <div class="form-grid">
-              <div class="field">
-                <label>名称</label>
-                <input type="text" id="fldName" placeholder="名称" />
-              </div>
-
-              <div class="field">
-                <label>备注</label>
-                <input type="text" id="fldNotes" placeholder="备注" />
-              </div>
-
-              <div class="field full relay-only">
-                <label>Base URL</label>
-                <input type="text" id="fldBaseUrl" class="mono" placeholder="https://your-relay.example.com/v1" />
-              </div>
-
-              <div class="field full relay-only">
-                <label>API Key</label>
-                <div class="input-box">
-                  <input type="password" id="fldApiKey" class="mono" style="padding-right: 76px;" placeholder="sk-..." />
-                  <button type="button" class="input-suffix-btn" id="btnToggleKey" onclick="toggleKeyVis()">显示</button>
-                </div>
-              </div>
-
-              <!-- 模型多选面板 -->
-              <div class="field full">
-                <label><span>模型</span></label>
-                <div class="model-picker-box">
-                  <div class="mp-toolbar">
-                    <div class="mp-summary">
-                      <span>已选 <b id="mpCount">0</b></span>
-                      <span>·</span>
-                      <span>默认 <b id="mpDefault">—</b></span>
-                    </div>
-                    <div class="group-btns">
-                      <button type="button" class="mini-btn accent" id="btnFetchModels" onclick="fetchModelsForCurrent()">拉取模型</button>
-                      <button type="button" class="mini-btn" onclick="selectAllChatModels()">全选</button>
-                      <button type="button" class="mini-btn" onclick="keepOnlyDefaultModel()">仅默认</button>
-                    </div>
+          <!-- ==================== 视图 A：账号与中转工作台 ==================== -->
+          <div id="viewWorkspace" style="display:flex; flex-direction:column; gap:16px;">
+            <!-- Hero 头部 -->
+            <div class="detail-hero">
+              <div class="hero-left">
+                <div class="hero-avatar" id="editorAvatar">C</div>
+                <div style="min-width:0;">
+                  <div class="hero-title-line">
+                    <h1 class="hero-title" id="editorTitle">—</h1>
+                    <span class="badge emerald hidden" id="editorLiveBadge">使用中</span>
+                    <span class="badge emerald hidden" id="editorBalanceBadge"></span>
                   </div>
-                  <div class="model-chips" id="modelChips"></div>
-                  <div class="mp-add-row">
-                    <div class="input-box" style="flex:1">
-                      <input type="text" id="fldCustomModel" class="mono" style="padding-right:30px;" placeholder="搜索筛选 / 输入新模型名" oninput="onModelFilterInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomModel();}else if(event.key==='Escape'){clearModelFilter();}" />
-                      <button type="button" class="input-suffix-btn hidden" id="btnClearFilter" onclick="clearModelFilter()" style="right:4px; height:22px; padding:0 6px;">×</button>
-                    </div>
-                    <button type="button" class="btn" style="height:32px; padding:0 12px; font-size:12px;" onclick="addCustomModel()">+ 添加</button>
+                  <div class="hero-sub" id="editorSubtitle">—</div>
+                </div>
+              </div>
+              <div class="hero-actions">
+                <button class="btn btn-ghost relay-only" id="btnProbe" onclick="probeCurrent()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                  测速体检
+                </button>
+                <button class="btn" onclick="saveCurrent()">保存</button>
+                <button class="btn btn-cta" id="btnApply" onclick="applyCurrent()">一键切换</button>
+              </div>
+            </div>
+
+            <!-- 官方账号专属：SVG 环形额度仪表双卡 -->
+            <section class="quota-bento hidden" id="quotaCard">
+              <div class="ring-card">
+                <div class="ring-wrap">
+                  <svg class="ring-svg" viewBox="0 0 72 72">
+                    <circle class="ring-bg" cx="36" cy="36" r="30"></circle>
+                    <circle class="ring-fg" id="q5hRing" cx="36" cy="36" r="30" stroke-dasharray="188.5" stroke-dashoffset="188.5"></circle>
+                  </svg>
+                  <div class="ring-center tabular" id="q5hPct">—</div>
+                </div>
+                <div class="ring-info">
+                  <div class="ring-top-row">
+                    <span class="ring-label">5 小时窗口</span>
+                    <span class="badge emerald" id="quotaPlanBadge">PLUS</span>
+                  </div>
+                  <div class="ring-meta tabular" id="q5hUsed">已用 —</div>
+                  <div class="ring-reset" id="q5hReset">等待查询</div>
+                </div>
+              </div>
+
+              <div class="ring-card">
+                <div class="ring-wrap">
+                  <svg class="ring-svg" viewBox="0 0 72 72">
+                    <circle class="ring-bg" cx="36" cy="36" r="30"></circle>
+                    <circle class="ring-fg" id="q7dRing" cx="36" cy="36" r="30" stroke-dasharray="188.5" stroke-dashoffset="188.5"></circle>
+                  </svg>
+                  <div class="ring-center tabular" id="q7dPct">—</div>
+                </div>
+                <div class="ring-info">
+                  <div class="ring-top-row">
+                    <span class="ring-label">7 天周窗口</span>
+                    <button class="btn btn-ghost btn-sm" id="btnRefreshSingleQuota" onclick="refreshSingleQuota()" style="height:24px; padding:0 8px;">刷新额度</button>
+                  </div>
+                  <div class="ring-meta tabular" id="q7dUsed">已用 —</div>
+                  <div class="ring-reset" id="q7dReset">等待查询</div>
+                </div>
+              </div>
+            </section>
+            <div id="quotaErrorBox" class="alert-strip hidden"></div>
+
+            <!-- 中转站专属：4 宫格精简遥测条 -->
+            <section class="telemetry-grid hidden" id="probeCard">
+              <div class="tele-tile">
+                <div class="tele-label"><span>接口延迟</span><span class="mono" id="probeTime">未测</span></div>
+                <div class="tele-val tabular" id="mLatency">—</div>
+                <div class="tele-sub" id="mModels">等待检测</div>
+              </div>
+              <div class="tele-tile">
+                <div class="tele-label"><span>WebSocket</span></div>
+                <div class="tele-val tabular" id="mWs">—</div>
+                <div class="tele-sub" id="mWsSub">101 握手</div>
+              </div>
+              <div class="tele-tile">
+                <div class="tele-label"><span>Priority 通道</span></div>
+                <div class="tele-val tabular" id="mPriority">—</div>
+                <div class="tele-sub" id="mPrioritySub">透传校验</div>
+              </div>
+              <div class="tele-tile">
+                <div class="tele-label"><span>实测吞吐</span></div>
+                <div class="tele-val tabular" id="mTps">—</div>
+                <div class="tele-sub" id="mTtft">TTFT</div>
+              </div>
+            </section>
+
+            <!-- 双栏 Bento 编辑区 -->
+            <section class="editor-bento">
+              <!-- 左卡：连接与性能调优 -->
+              <div class="surface-card field-stack">
+                <div class="card-hd" style="margin-bottom:2px;">
+                  <div class="card-title" id="leftCardTitle">基础与连接</div>
+                  <div style="display:flex; gap:4px;">
+                    <button class="btn btn-ghost btn-sm relay-only" onclick="duplicateCurrent()">复制</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteCurrent()">删除</button>
                   </div>
                 </div>
-              </div>
 
-              <div class="field">
-                <label>推理强度</label>
-                <div class="segmented" id="segEffort">
-                  <button type="button" class="seg-btn" data-val="low" onclick="setEffort('low')">low</button>
-                  <button type="button" class="seg-btn" data-val="medium" onclick="setEffort('medium')">medium</button>
-                  <button type="button" class="seg-btn" data-val="high" onclick="setEffort('high')">high</button>
-                  <button type="button" class="seg-btn" data-val="xhigh" onclick="setEffort('xhigh')">xhigh</button>
+                <div class="mode-grid hidden" id="modeCards">
+                  <div class="mode-tile" id="modeCompat" onclick="selectRelayMode('openai_compat')">
+                    <span class="radio-dot"></span>
+                    <div>
+                      <div class="mode-name">原生兼容</div>
+                      <div class="mode-desc">保留旧会话 · 原生 WS</div>
+                    </div>
+                  </div>
+                  <div class="mode-tile" id="modeCustom" onclick="selectRelayMode('custom_provider')">
+                    <span class="radio-dot"></span>
+                    <div>
+                      <div class="mode-name">独立 Provider</div>
+                      <div class="mode-desc">隔离会话 · 自定义 WS</div>
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              <div class="field">
-                <label>速度通道</label>
-                <div class="segmented" id="segTier">
-                  <button type="button" class="seg-btn" data-val="fast" onclick="setTier('fast')">fast</button>
-                  <button type="button" class="seg-btn" data-val="default" onclick="setTier('default')">default</button>
-                  <button type="button" class="seg-btn" data-val="flex" onclick="setTier('flex')">flex</button>
+                <div class="field-row-2">
+                  <div class="field">
+                    <label for="fldName">名称</label>
+                    <input type="text" id="fldName" placeholder="名称" />
+                  </div>
+                  <div class="field">
+                    <label for="fldNotes">备注</label>
+                    <input type="text" id="fldNotes" placeholder="备注" />
+                  </div>
                 </div>
-              </div>
 
-              <div class="field full hidden" id="wrapWsToggle">
-                <div class="toggle-row">
-                  <div style="font-weight:600; font-size:12.5px; color:#fff;">WebSocket 长连接 (supports_websockets)</div>
-                  <label class="switch">
-                    <input type="checkbox" id="fldWs" checked />
-                    <span class="slider"></span>
-                  </label>
+                <div class="field relay-only">
+                  <label for="fldBaseUrl">Base URL</label>
+                  <input type="text" id="fldBaseUrl" class="mono" placeholder="https://your-relay.example.com/v1" />
                 </div>
-              </div>
 
-              <!-- 折叠高级参数 -->
-              <div class="field full">
-                <div class="adv-accordion">
-                  <button type="button" class="adv-head" onclick="toggleAdvPanel()">
-                    <span>高级参数（上下文 / 自动压缩 / 思考摘要）</span>
-                    <span id="advArrow">▸</span>
+                <div class="field relay-only">
+                  <label for="fldApiKey">API Key</label>
+                  <div class="input-wrap">
+                    <input type="password" id="fldApiKey" class="mono" style="padding-right: 64px;" placeholder="sk-..." />
+                    <button type="button" class="input-btn-right" id="btnToggleKey" onclick="toggleKeyVis()">显示</button>
+                  </div>
+                </div>
+
+                <div class="field-row-2">
+                  <div class="field">
+                    <label>推理强度</label>
+                    <div class="seg-control" id="segEffort">
+                      <button type="button" class="seg-opt" data-val="low" onclick="setEffort('low')">low</button>
+                      <button type="button" class="seg-opt" data-val="medium" onclick="setEffort('medium')">med</button>
+                      <button type="button" class="seg-opt" data-val="high" onclick="setEffort('high')">high</button>
+                      <button type="button" class="seg-opt" data-val="xhigh" onclick="setEffort('xhigh')">xhigh</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>速度通道</label>
+                    <div class="seg-control" id="segTier">
+                      <button type="button" class="seg-opt" data-val="fast" onclick="setTier('fast')">fast</button>
+                      <button type="button" class="seg-opt" data-val="default" onclick="setTier('default')">default</button>
+                      <button type="button" class="seg-opt" data-val="flex" onclick="setTier('flex')">flex</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="hidden" id="wrapWsToggle" style="display:flex; align-items:center; justify-content:space-between; padding:6px 0;">
+                  <span style="font-size:12px; color:var(--text-secondary);">启用 WebSocket 长连接</span>
+                  <input type="checkbox" id="fldWs" checked style="width:15px; height:15px; accent-color:var(--emerald); cursor:pointer;" />
+                </div>
+
+                <!-- 折叠高级参数 -->
+                <div class="disclosure">
+                  <button type="button" class="disclosure-btn" onclick="toggleAdvPanel()">
+                    <span>高级参数</span>
+                    <svg id="advChevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="transition:transform 160ms var(--ease);">
+                      <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
                   </button>
-                  <div class="adv-body hidden" id="advBody">
+                  <div class="disclosure-body hidden" id="advBody">
                     <div class="field">
-                      <label>上下文上限</label>
-                      <input type="number" id="fldContextWindow" class="mono" placeholder="默认 (如 272000)" />
+                      <label for="fldContextWindow">Context Window</label>
+                      <input type="number" id="fldContextWindow" class="mono" placeholder="默认留空" />
                     </div>
                     <div class="field">
-                      <label>自动压缩阈值</label>
-                      <input type="number" id="fldAutoCompact" class="mono" placeholder="默认" />
+                      <label for="fldAutoCompact">Auto Compact</label>
+                      <input type="number" id="fldAutoCompact" class="mono" placeholder="默认留空" />
                     </div>
-                    <div class="field">
-                      <label>思考摘要</label>
-                      <select id="fldSummary" class="mono">
-                        <option value="">默认</option>
+                    <div class="field" style="grid-column: 1 / -1;">
+                      <label for="fldSummary">Reasoning Summary</label>
+                      <select id="fldSummary">
+                        <option value="">跟随默认</option>
                         <option value="auto">auto</option>
                         <option value="detailed">detailed</option>
                         <option value="concise">concise</option>
@@ -1264,104 +1668,123 @@
                   </div>
                 </div>
               </div>
+
+              <!-- 右卡：模型多选矩阵 -->
+              <div class="surface-card model-card-flex">
+                <div class="card-hd">
+                  <div class="card-title">
+                    <span>启用模型</span>
+                    <span class="badge tabular" id="mpCountBadge">0 已选</span>
+                  </div>
+                  <div style="display:flex; gap:5px;">
+                    <button type="button" class="btn btn-sm" id="btnFetchModels" onclick="fetchModelsForCurrent()">拉取模型</button>
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="selectAllChatModels()">全选</button>
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="keepOnlyDefaultModel()">仅默认</button>
+                  </div>
+                </div>
+
+                <div class="model-search-row">
+                  <div class="input-wrap" style="flex:1;">
+                    <span class="input-icon-left">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </span>
+                    <input type="text" id="fldCustomModel" class="mono" style="padding-left:30px; padding-right:48px;" placeholder="筛选模型或输入新模型名..." oninput="onModelFilterInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomModel();}" />
+                    <button type="button" class="input-btn-right hidden" id="btnClearFilter" onclick="clearModelFilter()">清空</button>
+                  </div>
+                  <button type="button" class="btn btn-sm" style="height:35px;" onclick="addCustomModel()">添加</button>
+                </div>
+
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:9px; font-family:var(--font-mono);">
+                  默认主模型：<span id="mpDefault" style="color:var(--text-primary); font-weight:600;">—</span>
+                </div>
+
+                <div class="model-cloud" id="modelChips"></div>
+              </div>
+            </section>
+          </div>
+
+          <!-- ==================== 视图 B：7 日用量看板 ==================== -->
+          <div id="viewAnalytics" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+            <div class="detail-hero">
+              <div>
+                <h1 class="hero-title">近 7 日用量看板</h1>
+                <div class="hero-sub" id="statsUpdatedAt">本地会话 Token 与缓存命中统计</div>
+              </div>
+              <button class="btn" onclick="loadUsageStats()">刷新数据</button>
             </div>
 
-            <div class="editor-actions">
-              <div class="action-group">
-                <button class="btn" onclick="saveCurrent()">保存</button>
-                <button class="btn relay-only" onclick="duplicateCurrent()">复制</button>
-                <button class="btn btn-danger" onclick="deleteCurrent()">删除</button>
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-label">今日总 Token</div>
+                <div class="kpi-num tabular" id="kpiTodayTok">—</div>
+                <div class="kpi-foot tabular" id="kpiTodayReq">—</div>
               </div>
-              <div class="action-group">
-                <button class="btn btn-probe relay-only" id="btnProbe" onclick="probeCurrent()">测速体检</button>
-                <button class="btn btn-primary" id="btnApply" onclick="applyCurrent()">一键切换</button>
+              <div class="kpi-card">
+                <div class="kpi-label">今日缓存命中率</div>
+                <div class="kpi-num emerald tabular" id="kpiTodayCache">—</div>
+                <div class="kpi-foot tabular" id="kpiTodayCachedTok">—</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">近 7 日总 Token</div>
+                <div class="kpi-num tabular" id="kpiWeekTok">—</div>
+                <div class="kpi-foot tabular" id="kpiWeekReq">—</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">近 7 日缓存命中率</div>
+                <div class="kpi-num emerald tabular" id="kpiWeekCache">—</div>
+                <div class="kpi-foot tabular" id="kpiWeekOut">—</div>
               </div>
             </div>
-          </section>
 
-          <!-- 测速体检卡片 -->
-          <section class="card probe-card hidden" id="probeCard">
-            <div class="probe-header">
-              <div class="probe-title">
-                <span>测速体检</span>
-                <span class="badge slate" id="probeTime">未测</span>
+            <div class="analytics-bento">
+              <div class="surface-card">
+                <div class="card-hd">
+                  <div class="card-title">7 日每日消耗趋势</div>
+                  <div class="card-sub">绿色柱代表今日</div>
+                </div>
+                <div class="chart-stage" id="dailyBarChart"></div>
               </div>
-              <span style="font-size:11.5px; color:var(--text-muted);" id="probeStatusHint"></span>
-            </div>
-            <div class="metrics-grid">
-              <div class="metric-box">
-                <div class="metric-label">接口延迟 / 节点</div>
-                <div class="metric-val" id="mLatency">—</div>
-                <div class="metric-sub" id="mModels">等待检测</div>
+              <div class="surface-card">
+                <div class="card-hd">
+                  <div class="card-title">分模型占比排行</div>
+                  <div class="card-sub">按总 Token 排序</div>
+                </div>
+                <div class="rank-list" id="modelRankList"></div>
               </div>
-              <div class="metric-box">
-                <div class="metric-label">WebSocket 长连接</div>
-                <div class="metric-val" id="mWs">—</div>
-                <div class="metric-sub" id="mWsSub">101 握手</div>
-              </div>
-              <div class="metric-box">
-                <div class="metric-label">Priority 通道</div>
-                <div class="metric-val" id="mPriority">—</div>
-                <div class="metric-sub" id="mPrioritySub">透传校验</div>
-              </div>
-              <div class="metric-box">
-                <div class="metric-label">输出吞吐</div>
-                <div class="metric-val" id="mTps">—</div>
-                <div class="metric-sub" id="mTtft">TTFT</div>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <!-- 用量统计 Bento 看板视图 -->
-        <div id="statsView" class="stats-view hidden">
-          <div class="stats-head">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <h2 style="font-size:16px; font-weight:700; color:#fff;">近 7 日用量与缓存统计</h2>
-              <span class="badge slate" id="statsUpdatedAt">—</span>
-            </div>
-            <div style="display:flex; gap:8px;">
-              <button class="mini-btn accent" onclick="loadUsageStats()">刷新统计</button>
-              <button class="mini-btn" onclick="toggleStatsView(false)">返回配置</button>
             </div>
           </div>
 
-          <div class="stats-kpi-grid">
-            <div class="kpi-card">
-              <div class="kpi-label">今日总 Token</div>
-              <div class="kpi-num cyan" id="kpiTodayTok">—</div>
-              <div class="kpi-sub" id="kpiTodayReq">请求 — 次</div>
+          <!-- ==================== 视图 C：备份与跨机迁移 ==================== -->
+          <div id="viewBackup" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+            <div class="detail-hero">
+              <div>
+                <h1 class="hero-title">备份与跨机迁移</h1>
+                <div class="hero-sub">一键打包或还原全部中转站配置、全局设置与官方账号凭据</div>
+              </div>
             </div>
-            <div class="kpi-card">
-              <div class="kpi-label">今日缓存命中率</div>
-              <div class="kpi-num emerald" id="kpiTodayCache">—</div>
-              <div class="kpi-sub" id="kpiTodayCachedTok">命中 —</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">7 日总 Token</div>
-              <div class="kpi-num" id="kpiWeekTok">—</div>
-              <div class="kpi-sub" id="kpiWeekReq">请求 — 次</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">7 日平均命中率</div>
-              <div class="kpi-num emerald" id="kpiWeekCache">—</div>
-              <div class="kpi-sub" id="kpiWeekOut">输出 —</div>
-            </div>
-          </div>
 
-          <div class="stats-charts-row">
-            <div class="card chart-card">
-              <div class="chart-title">
-                <span>每日 Token 趋势</span>
-                <span style="font-size:11px; color:var(--text-muted); font-weight:500;">来自本地 Codex 会话记录</span>
+            <div class="backup-bento">
+              <div class="backup-card">
+                <div class="backup-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                </div>
+                <div style="font-size:15px; font-weight:600;">导出加密凭据与配置包</div>
+                <div style="font-size:12.5px; color:var(--text-secondary);">将 <span class="mono">profiles.json</span> 与全部官方 <span class="mono">accounts/*.auth.json</span> 打包为单个 <span class="mono">.zip</span> 文件，方便换电脑迁移。</div>
+                <div style="margin-top:6px;">
+                  <button class="btn btn-cta" onclick="runExportBackup()">导出备份 (.zip)</button>
+                </div>
               </div>
-              <div class="bar-chart" id="dailyBarChart"></div>
-            </div>
-            <div class="card chart-card">
-              <div class="chart-title">
-                <span>模型使用分布</span>
+
+              <div class="backup-card">
+                <div class="backup-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                </div>
+                <div style="font-size:15px; font-weight:600;">从备份包一键还原</div>
+                <div style="font-size:12.5px; color:var(--text-secondary);">选择此前导出的 <span class="mono">.zip</span> 备份包，即刻恢复所有账号、中转站线路及全局开关设置。</div>
+                <div style="margin-top:6px;">
+                  <button class="btn" onclick="runImportBackup()">选择备份导入</button>
+                </div>
               </div>
-              <div class="model-rank-list" id="modelRankList"></div>
             </div>
           </div>
         </div>
@@ -1369,88 +1792,74 @@
     </main>
   </div>
 
-  <!-- 备份与迁移弹窗 -->
-  <div class="modal-backdrop hidden" id="backupModal" onclick="if(event.target===this) closeBackupModal()">
-    <div class="modal-panel" style="width:420px;">
-      <div class="modal-head">
-        <div class="modal-title">配置备份与迁移</div>
-        <button class="modal-close" onclick="closeBackupModal()">×</button>
-      </div>
-      <div style="font-size:12.5px; color:var(--text-secondary);">
-        打包导出全部官方账号凭据与中转站配置为 <code class="mono">.zip</code>，换新电脑时一键导入恢复。
-      </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px;">
-        <button class="btn btn-primary" onclick="runExportBackup()">导出备份 (.zip)</button>
-        <button class="btn btn-success" onclick="runImportBackup()">导入恢复 (.zip)</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 更新提示弹窗 -->
-  <div class="modal-backdrop hidden" id="updateModal" onclick="if(event.target===this) closeUpdateModal()">
-    <div class="modal-panel">
-      <div class="modal-head">
-        <div class="modal-title">发现新版本</div>
-        <button class="modal-close" onclick="closeUpdateModal()">×</button>
-      </div>
-      <div style="display:flex; align-items:center; gap:10px; font-family:var(--font-mono); font-size:13px;">
-        <span class="badge slate" id="updCurVer">v1.3.0</span>
-        <span style="color:var(--text-muted);">→</span>
-        <span class="badge green" id="updNewVer">v1.3.1</span>
-      </div>
-      <ul class="update-notes-list" id="updNotesList"></ul>
-      <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
-        <button class="btn" onclick="openUpdateReleasePage()">打开 Release</button>
-        <button class="btn hidden" id="btnGitPullUpdate" onclick="runGitPullUpdate()">git pull 更新</button>
-        <button class="btn btn-primary" id="btnDownloadInstall" onclick="runDownloadInstall()">下载并安装</button>
-      </div>
-    </div>
-  </div>
-
   <!-- 添加官方账号弹窗 -->
-  <div class="modal-backdrop hidden" id="addOfficialModal" onclick="if(event.target===this) closeAddOfficialModal()">
+  <div class="modal-backdrop hidden" id="addOfficialModal" onclick="if(event.target===this)closeAddOfficialModal()">
     <div class="modal-panel">
-      <div class="modal-head">
+      <div class="modal-hd">
         <div class="modal-title">添加官方账号</div>
-        <button class="modal-close" onclick="closeAddOfficialModal()">×</button>
+        <button class="btn btn-ghost btn-sm" onclick="closeAddOfficialModal()">关闭</button>
       </div>
       <div class="field">
-        <label>自定义名称（可选）</label>
-        <input type="text" id="modalAccName" placeholder="留空自动识别邮箱" />
+        <label for="modalAccName">显示名称（可选）</label>
+        <input type="text" id="modalAccName" placeholder="留空自动使用账号邮箱" />
       </div>
       <div style="display:flex; gap:8px;">
-        <button class="btn btn-success" style="flex:1" id="btnBrowserLogin" onclick="startBrowserLogin()">浏览器 OAuth 登录</button>
+        <button class="btn btn-cta" style="flex:1" id="btnBrowserLogin" onclick="startBrowserLogin()">浏览器 OAuth 登录</button>
         <button class="btn btn-danger hidden" id="btnCancelLogin" onclick="cancelBrowserLogin()">取消</button>
       </div>
       <div class="modal-divider">或导入凭据</div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <button class="btn" onclick="pickAuthFile()">选择 auth.json</button>
-        <button class="btn" onclick="importLiveOfficial()">导入当前登录态</button>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" style="flex:1" onclick="pickAuthFile()">选择 auth.json</button>
+        <button class="btn" style="flex:1" onclick="importLiveOfficial()">导入当前登录态</button>
       </div>
-      <textarea class="modal-textarea" id="modalAuthJson" placeholder="粘贴 auth.json 内容..."></textarea>
+      <textarea class="json-area" id="modalAuthJson" placeholder="或直接粘贴 auth.json 内容..."></textarea>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button class="btn" onclick="closeAddOfficialModal()">关闭</button>
-        <button class="btn btn-primary" onclick="submitPasteAuthJson()">导入 JSON</button>
+        <button class="btn btn-ghost" onclick="closeAddOfficialModal()">取消</button>
+        <button class="btn" onclick="submitPasteAuthJson()">导入粘贴 JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 发现新版本弹窗 -->
+  <div class="modal-backdrop hidden" id="updateModal" onclick="if(event.target===this)closeUpdateModal()">
+    <div class="modal-panel">
+      <div class="modal-hd">
+        <div class="modal-title">发现新版本</div>
+        <button class="btn btn-ghost btn-sm" onclick="closeUpdateModal()">关闭</button>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="badge mono" id="updCurVer">v1.4.0</span>
+        <span style="color:var(--text-muted);">→</span>
+        <span class="badge emerald mono" id="updNewVer">v1.4.0</span>
+      </div>
+      <ul class="notes-box" id="updNotesList"></ul>
+      <div style="display:flex; justify-content:space-between; gap:8px;">
+        <button class="btn btn-ghost" onclick="openUpdateReleasePage()">查看 Release</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn hidden" id="btnGitPullUpdate" onclick="runGitPullUpdate()">git pull</button>
+          <button class="btn btn-cta" id="btnDownloadInstall" onclick="runDownloadInstall()">下载并安装</button>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
     let state = {
-      version: "1.3.0",
-      settings: { global_force_priority_proxy: false, auto_restart_codex: false, minimize_to_tray: true },
-      updateInfo: null,
-      checkingUpdate: false,
+      version: "1.4.0",
+      settings: { global_force_priority_proxy: false, auto_restart_codex: false, minimize_to_tray: true, theme: "dark" },
       profiles: [],
       live: {},
       builtinModels: [],
-      selectedId: null,
       activeTab: "official",
-      showingStats: false,
+      mainView: "workspace", // workspace | analytics | backup
+      selectedId: null,
       advExpanded: false,
       probing: false,
       refreshingQuotas: false,
+      checkingUpdate: false,
+      updateInfo: null,
     };
+
     let formMode = "openai_compat";
     let formEffort = "high";
     let formTier = "fast";
@@ -1459,31 +1868,25 @@
     let formPoolModels = [];
     let formModelFilter = "";
 
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 30; // 188.495
+
     function toast(msg, type = "info") {
       const stack = document.getElementById("toastStack");
       const el = document.createElement("div");
       el.className = `toast ${type}`;
-      el.textContent = msg;
+      el.innerHTML = `<span class="toast-dot"></span><span>${escapeHtml(msg)}</span>`;
       stack.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = "0";
-        el.style.transform = "translateY(-6px)";
-        el.style.transition = "all 0.2s ease";
-        setTimeout(() => el.remove(), 220);
-      }, 3600);
+      setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 200ms"; setTimeout(() => el.remove(), 220); }, 3200);
     }
 
     function escapeHtml(s) {
-      return String(s || "").replace(/[&<>"']/g, c => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[c]));
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
     function dedupe(arr) {
-      const seen = new Set();
-      const out = [];
-      for (const x of (arr || [])) {
-        const s = String(x || "").trim();
+      const out = [], seen = new Set();
+      for (const item of arr || []) {
+        const s = String(item || "").trim();
         if (s && !seen.has(s)) { seen.add(s); out.push(s); }
       }
       return out;
@@ -1494,243 +1897,293 @@
       if (v >= 1e9) return (v / 1e9).toFixed(2) + "B";
       if (v >= 1e6) return (v / 1e6).toFixed(2) + "M";
       if (v >= 1e3) return (v / 1e3).toFixed(1) + "K";
-      return String(v);
+      return String(Math.round(v));
     }
 
-    function pctColorClass(rem) {
-      if (rem == null) return "good";
-      if (rem >= 50) return "good";
-      if (rem >= 20) return "mid";
-      return "low";
+    function quotaStrokeColor(pct) {
+      if (pct == null) return "var(--border-default)";
+      if (pct >= 45) return "var(--emerald)";
+      if (pct >= 15) return "var(--amber)";
+      return "var(--crimson)";
     }
 
-    async function waitApiReady() {
-      for (let i = 0; i < 60; i++) {
-        if (window.pywebview && window.pywebview.api) return;
-        await new Promise(r => setTimeout(r, 50));
-      }
+    function waitApiReady() {
+      return new Promise(resolve => {
+        if (window.pywebview && window.pywebview.api) return resolve();
+        window.addEventListener("pywebviewready", resolve, { once: true });
+      });
     }
 
-    async function refreshAll(keepSelected = true) {
+    function applyThemeDom(theme) {
+      const t = theme === "light" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", t);
+      document.getElementById("icoSun").classList.toggle("hidden", t !== "dark");
+      document.getElementById("icoMoon").classList.toggle("hidden", t !== "light");
+    }
+
+    async function toggleTheme() {
+      const next = state.settings.theme === "light" ? "dark" : "light";
+      state.settings.theme = next;
+      applyThemeDom(next);
+      try {
+        await waitApiReady();
+        await window.pywebview.api.update_settings({ theme: next });
+      } catch (e) {}
+    }
+
+    function setMainView(view) {
+      state.mainView = view;
+      const shell = document.getElementById("appShell");
+      shell.classList.toggle("no-list", view !== "workspace");
+
+      document.getElementById("navWorkspace").classList.toggle("active", view === "workspace");
+      document.getElementById("navAnalytics").classList.toggle("active", view === "analytics");
+      document.getElementById("navBackup").classList.toggle("active", view === "backup");
+
+      document.getElementById("viewWorkspace").classList.toggle("hidden", view !== "workspace");
+      document.getElementById("viewAnalytics").classList.toggle("hidden", view !== "analytics");
+      document.getElementById("viewBackup").classList.toggle("hidden", view !== "backup");
+
+      if (view === "analytics") loadUsageStats();
+    }
+
+    function getSelectedProfile() {
+      return state.profiles.find(p => p.id === state.selectedId) || state.profiles[0] || null;
+    }
+
+    async function refreshAll(preserveSelection = true) {
       await waitApiReady();
-      const res = await window.pywebview.api.get_bootstrap();
-      if (res.version) {
-        state.version = res.version;
-        const badge = document.getElementById("appVersionBadge");
-        if (!state.updateInfo || !state.updateInfo.has_update) badge.textContent = "v" + res.version;
+      const data = await window.pywebview.api.get_bootstrap();
+      state.version = data.version || state.version;
+      state.settings = Object.assign(state.settings, data.settings || {});
+      state.profiles = data.profiles || [];
+      state.live = data.live || {};
+      state.builtinModels = data.builtin_models || [];
+      applyThemeDom(state.settings.theme);
+
+      const verBadge = document.getElementById("appVersionBadge");
+      if (verBadge && !(state.updateInfo && state.updateInfo.has_update)) {
+        verBadge.textContent = state.version.split(".").slice(0, 2).join(".");
+        verBadge.title = `v${state.version} · 点击检查更新`;
       }
-      state.settings = res.settings || state.settings;
-      state.profiles = res.profiles || [];
-      state.live = res.live || {};
-      state.builtinModels = res.builtin_models || [];
-      if (!keepSelected || !state.profiles.some(p => p.id === state.selectedId)) {
-        state.selectedId = state.live.active_profile_id || (state.profiles[0] && state.profiles[0].id) || null;
-        const cur = state.profiles.find(p => p.id === state.selectedId);
-        if (cur) state.activeTab = cur.mode === "official" ? "official" : "relay";
+
+      const activeP = state.profiles.find(p => p.id === state.live.active_profile_id);
+      if (!preserveSelection || !state.selectedId || !state.profiles.some(p => p.id === state.selectedId)) {
+        const target = activeP || state.profiles[0];
+        state.selectedId = target ? target.id : null;
+        if (target) state.activeTab = target.mode === "official" ? "official" : "relay";
       }
+
       renderGlobalBar();
-      renderStatus();
       renderSidebar();
+      renderLiveStatus();
       renderEditor();
     }
 
     function renderGlobalBar() {
-      const s = state.settings;
-      document.getElementById("glbProxyBtn").className = "chip-toggle" + (s.global_force_priority_proxy ? " on" : "");
-      document.getElementById("glbRestartBtn").className = "chip-toggle" + (s.auto_restart_codex ? " on-blue" : "");
-      document.getElementById("glbTrayBtn").className = "chip-toggle" + (s.minimize_to_tray ? " on-blue" : "");
+      document.getElementById("glbProxyBtn").classList.toggle("on", Boolean(state.settings.global_force_priority_proxy));
+      document.getElementById("glbRestartBtn").classList.toggle("on", Boolean(state.settings.auto_restart_codex));
+      document.getElementById("glbTrayBtn").classList.toggle("on", Boolean(state.settings.minimize_to_tray));
     }
 
     async function toggleGlobalSetting(key) {
-      const nextVal = !state.settings[key];
-      const patch = {};
-      patch[key] = nextVal;
-      const res = await window.pywebview.api.update_settings(patch);
+      const nextVal = !Boolean(state.settings[key]);
+      const res = await window.pywebview.api.update_settings({ [key]: nextVal });
       if (res.ok) {
         state.settings = res.settings;
         toast(res.message || "已更新", "success");
         await refreshAll(true);
       } else {
-        toast(res.error || "设置失败", "error");
+        toast(res.error || "设置更新失败", "error");
       }
     }
 
     function switchSidebarTab(tab) {
       state.activeTab = tab;
-      if (state.showingStats) toggleStatsView(false);
-      const list = state.profiles.filter(p => (tab === "official" ? p.mode === "official" : p.mode !== "official"));
-      if (list.length && !list.some(p => p.id === state.selectedId)) {
-        const liveInTab = list.find(p => p.id === state.live.active_profile_id);
-        state.selectedId = (liveInTab || list[0]).id;
+      const cur = getSelectedProfile();
+      const targetList = state.profiles.filter(p => (tab === "official" ? p.mode === "official" : p.mode !== "official"));
+      if (!cur || (tab === "official" && cur.mode !== "official") || (tab === "relay" && cur.mode === "official")) {
+        const liveInTab = targetList.find(p => p.id === state.live.active_profile_id);
+        if (liveInTab) state.selectedId = liveInTab.id;
+        else if (targetList.length) state.selectedId = targetList[0].id;
       }
       renderSidebar();
       renderEditor();
     }
 
-    function renderStatus() {
-      const lv = state.live;
-      const hasWarn = (lv.warnings || []).length > 0;
-      document.getElementById("statusPulse").className = "status-pulse" + (hasWarn ? " warn" : "");
-      document.getElementById("statusActiveName").textContent = lv.active_label || "未识别配置";
-      document.getElementById("statusActiveUrl").textContent = `${lv.effective_base_url || "—"}  ·  认证: ${lv.auth_mode || "unknown"}`;
+    function renderLiveStatus() {
+      const l = state.live;
+      document.getElementById("statusActiveName").textContent = l.active_label || "未识别";
+      const hasWarn = l.warnings && l.warnings.length > 0;
+      document.getElementById("statusPulse").className = "pulse-indicator" + (hasWarn ? " warn" : "");
 
-      const modelText = lv.catalog_models_count > 1 ? `${lv.model || "—"} (+${lv.catalog_models_count - 1})` : (lv.model || "—");
-      const pills = [
-        { k: "模型", v: modelText },
-        { k: "推理", v: lv.reasoning_effort || "—" },
-        { k: "通道", v: lv.service_tier || "default" },
-        { k: "长连接", v: lv.supports_websockets ? "WS" : "关" },
-      ];
-      if (lv.proxy_active) {
-        const ph = lv.proxy_health || {};
-        pills.push({ k: "转发", v: ph.running ? `已注入 ${ph.rewritten_count || 0} 次` : "未启动" });
+      const pills = [];
+      if (l.model) {
+        const extra = (l.catalog_models_count || 0) > 1 ? ` +${l.catalog_models_count - 1}` : "";
+        pills.push(`<span class="status-chip">${escapeHtml(l.model + extra)}</span>`);
       }
-      document.getElementById("statusPills").innerHTML = pills
-        .map(p => `<div class="stat-pill"><span>${p.k}</span><b>${escapeHtml(p.v)}</b></div>`)
-        .join("");
+      if (l.reasoning_effort) pills.push(`<span class="status-chip">${escapeHtml(l.reasoning_effort)}</span>`);
+      if (l.service_tier) pills.push(`<span class="status-chip">${escapeHtml(l.service_tier)}</span>`);
+      if (l.supports_websockets) pills.push(`<span class="status-chip emerald">WS</span>`);
+      if (l.proxy_active) {
+        const h = l.proxy_health || {};
+        pills.push(h.running
+          ? `<span class="status-chip emerald">Priority ×${h.rewritten_count || 0}</span>`
+          : `<span class="status-chip" style="color:var(--amber);border-color:var(--amber-border);">转发未运行</span>`);
+      }
+      document.getElementById("statusPills").innerHTML = pills.join("");
 
-      const banner = document.getElementById("warnBanner");
+      const warnBanner = document.getElementById("warnBanner");
       const fixBtn = document.getElementById("btnFixProxy");
       if (hasWarn) {
-        document.getElementById("warnText").textContent = lv.warnings.join(" ｜ ");
-        banner.classList.remove("hidden");
-        fixBtn.classList.toggle("hidden", !(lv.proxy_active && !(lv.proxy_health && lv.proxy_health.running)));
+        document.getElementById("warnText").textContent = l.warnings.join(" · ");
+        warnBanner.classList.remove("hidden");
+        fixBtn.classList.toggle("hidden", !(l.proxy_active && !(l.proxy_health && l.proxy_health.running)));
       } else {
-        banner.classList.add("hidden");
+        warnBanner.classList.add("hidden");
+        fixBtn.classList.add("hidden");
       }
-    }
-
-    function renderMiniQuota(q) {
-      if (!q || !q.ok) {
-        if (q && q.error) return `<div style="font-size:10.5px; color:#fb7185;">⚠ ${escapeHtml(q.error)}</div>`;
-        return `<div style="font-size:10.5px; color:var(--text-muted);">等待额度刷新</div>`;
-      }
-      const p5 = q.primary ? q.primary.remaining_percent : null;
-      const p7 = q.secondary ? q.secondary.remaining_percent : null;
-      return `
-        <div class="mini-quota-bars">
-          <div class="mq-item">
-            <div class="mq-head"><span>5h</span><span>${p5 != null ? p5 + "%" : "—"}</span></div>
-            <div class="mq-track"><div class="mq-fill fill-${pctColorClass(p5)}" style="width:${p5 != null ? p5 : 0}%"></div></div>
-          </div>
-          <div class="mq-item">
-            <div class="mq-head"><span>7d</span><span>${p7 != null ? p7 + "%" : "—"}</span></div>
-            <div class="mq-track"><div class="mq-fill fill-${pctColorClass(p7)}" style="width:${p7 != null ? p7 : 0}%"></div></div>
-          </div>
-        </div>
-      `;
     }
 
     function renderSidebar() {
       const officials = state.profiles.filter(p => p.mode === "official");
       const relays = state.profiles.filter(p => p.mode !== "official");
+      const activeId = state.live.active_profile_id;
+
       document.getElementById("officialCount").textContent = officials.length;
       document.getElementById("relayCount").textContent = relays.length;
+      document.getElementById("dotOfficial").classList.toggle("on", officials.some(p => p.id === activeId));
+      document.getElementById("dotRelay").classList.toggle("on", relays.some(p => p.id === activeId));
 
-      const activeProf = state.profiles.find(p => p.id === state.live.active_profile_id);
-      document.getElementById("dotOfficial").classList.toggle("show", Boolean(activeProf && activeProf.mode === "official"));
-      document.getElementById("dotRelay").classList.toggle("show", Boolean(activeProf && activeProf.mode !== "official"));
-
-      const isOffTab = state.activeTab === "official";
-      document.getElementById("tabOfficial").classList.toggle("active", isOffTab);
-      document.getElementById("tabRelay").classList.toggle("active", !isOffTab);
-      document.getElementById("toolbarOfficial").classList.toggle("hidden", !isOffTab);
-      document.getElementById("toolbarRelay").classList.toggle("hidden", isOffTab);
-      document.getElementById("officialList").classList.toggle("hidden", !isOffTab);
-      document.getElementById("relayList").classList.toggle("hidden", isOffTab);
-
-      const buildItem = (p) => {
-        const isLive = state.live.active_profile_id === p.id;
-        const isSel = state.selectedId === p.id;
-        const isOff = p.mode === "official";
-        const initials = (p.name || "?").replace(/^ChatGPT\s*Plus\s*·\s*/i, "").slice(0, 1).toUpperCase();
-
-        let subBadges = "";
-        if (isLive) subBadges += `<span class="badge green">使用中</span>`;
-        if (isOff) {
-          subBadges += `<span class="badge slate">${escapeHtml(p.plan || "Plus")}</span>`;
-          if (p.last_quota && p.last_quota.limit_reached) subBadges += `<span class="badge red">触顶</span>`;
-        } else {
-          subBadges += p.mode === "openai_compat" ? `<span class="badge blue">原生</span>` : `<span class="badge purple">独立</span>`;
-          if (p.last_balance && p.last_balance.ok && p.last_balance.label) {
-            subBadges += `<span class="badge green">${escapeHtml(p.last_balance.label)}</span>`;
-          }
-          const mcnt = (p.enabled_models || []).length;
-          if (mcnt > 0) subBadges += `<span class="badge slate">${mcnt} 模型</span>`;
-          if (p.last_probe && p.last_probe.stream_tps) subBadges += `<span class="badge amber">${p.last_probe.stream_tps} t/s</span>`;
-        }
-
-        return `
-          <div class="profile-item ${isSel ? "selected" : ""} ${isLive ? "active-live" : ""}" onclick="selectProfile('${escapeHtml(p.id)}')">
-            <div class="item-row">
-              <div class="avatar ${isOff ? "official" : "relay"}">${escapeHtml(initials)}</div>
-              <div class="item-meta">
-                <div class="item-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
-                <div class="item-sub">${subBadges}</div>
-              </div>
-              ${isLive
-                ? `<div class="live-dot" title="使用中"></div>`
-                : `<button class="quick-use-btn" onclick="event.stopPropagation(); quickApply('${escapeHtml(p.id)}')">切换</button>`}
-            </div>
-            ${isOff ? renderMiniQuota(p.last_quota) : ""}
-          </div>
-        `;
-      };
+      const isOff = state.activeTab === "official";
+      document.getElementById("tabOfficial").classList.toggle("active", isOff);
+      document.getElementById("tabRelay").classList.toggle("active", !isOff);
+      document.getElementById("toolbarOfficial").classList.toggle("hidden", !isOff);
+      document.getElementById("toolbarRelay").classList.toggle("hidden", isOff);
+      document.getElementById("officialList").classList.toggle("hidden", !isOff);
+      document.getElementById("relayList").classList.toggle("hidden", isOff);
 
       document.getElementById("officialList").innerHTML = officials.length
-        ? officials.map(buildItem).join("")
-        : `<div style="padding:14px 8px; color:var(--text-muted); font-size:12px;">暂无官方账号</div>`;
+        ? officials.map(p => renderOfficialRow(p, activeId)).join("")
+        : `<div style="padding:20px 10px; text-align:center; color:var(--text-muted); font-size:12px;">暂无官方账号，点上方「添加账号」</div>`;
 
       document.getElementById("relayList").innerHTML = relays.length
-        ? relays.map(buildItem).join("")
-        : `<div style="padding:14px 8px; color:var(--text-muted); font-size:12px;">暂无中转站</div>`;
+        ? relays.map(p => renderRelayRow(p, activeId)).join("")
+        : `<div style="padding:20px 10px; text-align:center; color:var(--text-muted); font-size:12px;">暂无中转站，点上方「新增中转」</div>`;
     }
 
-    function getSelectedProfile() {
-      return state.profiles.find(p => p.id === state.selectedId) || null;
+    function renderOfficialRow(p, activeId) {
+      const isLive = p.id === activeId;
+      const isSel = p.id === state.selectedId;
+      const q = p.last_quota || {};
+      const p5 = q.ok && q.primary ? q.primary.remaining_percent : null;
+      const p7 = q.ok && q.secondary ? q.secondary.remaining_percent : null;
+
+      return `
+        <div class="p-row ${isSel ? "selected" : ""} ${isLive ? "live" : ""}" onclick="selectProfile('${p.id}')">
+          <div class="p-row-top">
+            <div class="monogram">${escapeHtml((p.name || "C").slice(0, 1).toUpperCase())}</div>
+            <div class="p-meta">
+              <div class="p-name">${escapeHtml(p.name)}</div>
+              <div class="p-sub-tags">
+                <span class="micro-tag">${escapeHtml(q.plan_type ? q.plan_type.toUpperCase() : (p.plan || "PLUS"))}</span>
+                ${q.limit_reached ? `<span class="micro-tag amber">已触顶</span>` : ""}
+              </div>
+            </div>
+            ${isLive
+              ? `<span class="live-pill-mini">使用中</span>`
+              : `<button class="row-quick-btn" onclick="event.stopPropagation(); quickApply('${p.id}')">启用</button>`}
+          </div>
+          <div class="mini-quota-grid">
+            <div class="mq-item">
+              <div class="mq-head"><span>5h</span><span class="tabular">${p5 != null ? p5 + "%" : "—"}</span></div>
+              <div class="mq-bar"><div class="mq-fill" style="width:${p5 != null ? p5 : 0}%; background:${quotaStrokeColor(p5)};"></div></div>
+            </div>
+            <div class="mq-item">
+              <div class="mq-head"><span>7d</span><span class="tabular">${p7 != null ? p7 + "%" : "—"}</span></div>
+              <div class="mq-bar"><div class="mq-fill" style="width:${p7 != null ? p7 : 0}%; background:${quotaStrokeColor(p7)};"></div></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRelayRow(p, activeId) {
+      const isLive = p.id === activeId;
+      const isSel = p.id === state.selectedId;
+      const tps = p.last_probe && p.last_probe.stream_tps ? `${p.last_probe.stream_tps} t/s` : "";
+      const bal = p.last_balance && p.last_balance.ok && p.last_balance.label ? p.last_balance.label : "";
+      const cnt = (p.enabled_models || []).length || 1;
+
+      return `
+        <div class="p-row ${isSel ? "selected" : ""} ${isLive ? "live" : ""}" onclick="selectProfile('${p.id}')">
+          <div class="p-row-top">
+            <div class="monogram">${escapeHtml((p.name || "R").slice(0, 1).toUpperCase())}</div>
+            <div class="p-meta">
+              <div class="p-name">${escapeHtml(p.name)}</div>
+              <div class="p-sub-tags">
+                <span class="micro-tag">${p.mode === "openai_compat" ? "原生" : "独立"}</span>
+                <span class="micro-tag">${cnt}模型</span>
+                ${tps ? `<span class="micro-tag amber">${escapeHtml(tps)}</span>` : ""}
+                ${bal ? `<span class="micro-tag emerald">${escapeHtml(bal)}</span>` : ""}
+              </div>
+            </div>
+            ${isLive
+              ? `<span class="live-pill-mini">使用中</span>`
+              : `<button class="row-quick-btn" onclick="event.stopPropagation(); quickApply('${p.id}')">启用</button>`}
+          </div>
+        </div>
+      `;
     }
 
     function selectProfile(id) {
       state.selectedId = id;
-      if (state.showingStats) toggleStatsView(false);
+      const p = getSelectedProfile();
+      if (p) state.activeTab = p.mode === "official" ? "official" : "relay";
       renderSidebar();
       renderEditor();
     }
 
+    function setRingGauge(prefix, winObj) {
+      const ringEl = document.getElementById(`${prefix}Ring`);
+      const pctEl = document.getElementById(`${prefix}Pct`);
+      const usedEl = document.getElementById(`${prefix}Used`);
+      const resetEl = document.getElementById(`${prefix}Reset`);
+      if (!winObj || winObj.remaining_percent == null) {
+        ringEl.style.strokeDashoffset = RING_CIRCUMFERENCE;
+        ringEl.style.stroke = "var(--border-default)";
+        pctEl.textContent = "—";
+        usedEl.textContent = "已用 —";
+        resetEl.textContent = "未查询";
+        return;
+      }
+      const pct = Math.max(0, Math.min(100, Number(winObj.remaining_percent)));
+      const offset = RING_CIRCUMFERENCE * (1 - pct / 100);
+      ringEl.style.strokeDashoffset = offset.toFixed(2);
+      ringEl.style.stroke = quotaStrokeColor(pct);
+      pctEl.textContent = `${pct}%`;
+      usedEl.textContent = `已用 ${winObj.used_percent}% · 剩余 ${pct}%`;
+      resetEl.textContent = `重置：${winObj.reset_label}`;
+    }
+
     function renderQuotaCard(p) {
       const card = document.getElementById("quotaCard");
-      if (p.mode !== "official") { card.classList.add("hidden"); return; }
+      const errBox = document.getElementById("quotaErrorBox");
+      if (p.mode !== "official") {
+        card.classList.add("hidden");
+        errBox.classList.add("hidden");
+        return;
+      }
       card.classList.remove("hidden");
       const q = p.last_quota || {};
-      document.getElementById("quotaPlanBadge").textContent = (q.plan_type || p.plan || "Plus").toUpperCase();
-      document.getElementById("quotaFetchedAt").textContent = q.fetched_at ? `更新于 ${q.fetched_at}` : "未查询";
-      const errBox = document.getElementById("quotaErrorBox");
+      document.getElementById("quotaPlanBadge").textContent = (q.plan_type || p.plan || "PLUS").toUpperCase();
       if (q.ok) {
         errBox.classList.add("hidden");
-        const setWin = (prefix, w) => {
-          const pctEl = document.getElementById(`${prefix}Pct`);
-          const fillEl = document.getElementById(`${prefix}Fill`);
-          const usedEl = document.getElementById(`${prefix}Used`);
-          const resetEl = document.getElementById(`${prefix}Reset`);
-          if (!w) { pctEl.className = "qb-pct"; pctEl.textContent = "—"; fillEl.style.width = "0%"; usedEl.textContent = "—"; resetEl.textContent = ""; return; }
-          const cls = pctColorClass(w.remaining_percent);
-          pctEl.className = `qb-pct ${cls}`;
-          pctEl.textContent = `${w.remaining_percent}%`;
-          fillEl.className = `qb-fill fill-${cls}`;
-          fillEl.style.width = `${w.remaining_percent}%`;
-          usedEl.textContent = `已用 ${w.used_percent}%`;
-          resetEl.textContent = `重置：${w.reset_label}`;
-        };
-        setWin("q5h", q.primary);
-        setWin("q7d", q.secondary);
+        setRingGauge("q5h", q.primary);
+        setRingGauge("q7d", q.secondary);
       } else {
-        ["q5h", "q7d"].forEach(prefix => {
-          document.getElementById(`${prefix}Pct`).className = "qb-pct";
-          document.getElementById(`${prefix}Pct`).textContent = "—";
-          document.getElementById(`${prefix}Fill`).style.width = "0%";
-          document.getElementById(`${prefix}Used`).textContent = "—";
-          document.getElementById(`${prefix}Reset`).textContent = "";
-        });
+        setRingGauge("q5h", null);
+        setRingGauge("q7d", null);
         if (q.error) { errBox.textContent = "额度查询失败：" + q.error; errBox.classList.remove("hidden"); }
         else errBox.classList.add("hidden");
       }
@@ -1744,10 +2197,8 @@
 
     function clearModelFilter() {
       formModelFilter = "";
-      const inp = document.getElementById("fldCustomModel");
-      if (inp) inp.value = "";
-      const clr = document.getElementById("btnClearFilter");
-      if (clr) clr.classList.add("hidden");
+      document.getElementById("fldCustomModel").value = "";
+      document.getElementById("btnClearFilter").classList.add("hidden");
       renderModelChips();
     }
 
@@ -1767,10 +2218,10 @@
       const container = document.getElementById("modelChips");
       const enabledSet = new Set(formEnabledModels);
       const visiblePool = getFilteredModelPool();
-      document.getElementById("mpCount").textContent = formEnabledModels.length;
+      document.getElementById("mpCountBadge").textContent = `${formEnabledModels.length} 已选`;
       document.getElementById("mpDefault").textContent = formDefaultModel || "未设置";
       if (!visiblePool.length) {
-        container.innerHTML = `<div style="padding:6px 4px; font-size:12px; color:var(--text-muted);">无匹配模型，回车或点「+ 添加」新增</div>`;
+        container.innerHTML = `<div style="padding:10px 4px; font-size:12px; color:var(--text-muted);">无匹配模型，回车或点「添加」新增自定义模型</div>`;
         return;
       }
       container.innerHTML = visiblePool.map(slug => {
@@ -1778,10 +2229,14 @@
         const isDef = slug === formDefaultModel;
         const safe = escapeHtml(slug);
         return `
-          <div class="mchip ${checked ? "checked" : ""} ${isDef ? "is-default" : ""}" onclick="toggleModel('${safe}')">
-            <span class="mchip-check">${checked ? "✓" : ""}</span>
+          <div class="m-chip ${checked ? "checked" : ""} ${isDef ? "is-default" : ""}" onclick="toggleModel('${safe}')">
+            <span class="m-check">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </span>
             <span>${safe}</span>
-            <button type="button" class="mchip-star" onclick="event.stopPropagation(); setDefaultModel('${safe}')" title="设为默认">${isDef ? "★" : "☆"}</button>
+            <button type="button" class="m-star" onclick="event.stopPropagation(); setDefaultModel('${safe}')" title="设为默认主模型">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="${isDef ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            </button>
           </div>
         `;
       }).join("");
@@ -1806,8 +2261,7 @@
     }
 
     function addCustomModel() {
-      const inp = document.getElementById("fldCustomModel");
-      const val = inp.value.trim();
+      const val = document.getElementById("fldCustomModel").value.trim();
       if (!val) return;
       if (!formPoolModels.includes(val)) formPoolModels.unshift(val);
       if (!formEnabledModels.includes(val)) formEnabledModels.push(val);
@@ -1829,7 +2283,7 @@
     function toggleAdvPanel() {
       state.advExpanded = !state.advExpanded;
       document.getElementById("advBody").classList.toggle("hidden", !state.advExpanded);
-      document.getElementById("advArrow").textContent = state.advExpanded ? "▾" : "▸";
+      document.getElementById("advChevron").style.transform = state.advExpanded ? "rotate(90deg)" : "rotate(0deg)";
     }
 
     function renderEditor() {
@@ -1840,11 +2294,11 @@
       renderQuotaCard(p);
 
       const av = document.getElementById("editorAvatar");
-      av.className = "avatar " + (isOff ? "official" : "relay");
+      av.className = "hero-avatar" + (isLive ? " live" : "");
       av.textContent = (p.name || "?").slice(0, 1).toUpperCase();
       document.getElementById("editorTitle").textContent = p.name;
       document.getElementById("editorSubtitle").textContent = isOff
-        ? `${p.email || p.name}  ·  ${p.account_id ? p.account_id.slice(0, 14) + "…" : "本地凭据"}`
+        ? `${p.email || p.name}${p.account_id ? " · " + p.account_id.slice(0, 12) + "…" : ""}`
         : (p.base_url || "请填写 Base URL 与 API Key");
 
       const balBadge = document.getElementById("editorBalanceBadge");
@@ -1855,6 +2309,7 @@
         balBadge.classList.add("hidden");
       }
       document.getElementById("editorLiveBadge").classList.toggle("hidden", !isLive);
+      document.getElementById("leftCardTitle").textContent = isOff ? "账号与调优" : "基础与连接";
       document.getElementById("modeCards").classList.toggle("hidden", isOff);
       document.getElementById("probeCard").classList.toggle("hidden", isOff);
       document.querySelectorAll(".relay-only").forEach(el => el.classList.toggle("hidden", isOff));
@@ -1887,10 +2342,9 @@
       else document.getElementById("wrapWsToggle").classList.add("hidden");
 
       const applyBtn = document.getElementById("btnApply");
-      applyBtn.className = "btn " + (isOff ? "btn-success" : "btn-primary");
       applyBtn.textContent = state.settings.auto_restart_codex
-        ? (isOff ? "切换并重启 Codex" : "⚡ 切换并重启 Codex")
-        : (isOff ? "切换到此账号" : "⚡ 一键切换并优化");
+        ? "切换并重启 Codex"
+        : (isOff ? "切换到此账号" : "一键切换");
 
       renderProbeMetrics(p.last_probe || {});
     }
@@ -1904,12 +2358,12 @@
 
     function setEffort(val) {
       formEffort = val;
-      document.querySelectorAll("#segEffort .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === val));
+      document.querySelectorAll("#segEffort .seg-opt").forEach(b => b.classList.toggle("active", b.dataset.val === val));
     }
 
     function setTier(val) {
       formTier = val;
-      document.querySelectorAll("#segTier .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === val));
+      document.querySelectorAll("#segTier .seg-opt").forEach(b => b.classList.toggle("active", b.dataset.val === val));
     }
 
     function toggleKeyVis() {
@@ -1943,67 +2397,60 @@
     function renderProbeMetrics(res) {
       if (!res || !res.tested_at) {
         document.getElementById("probeTime").textContent = "未测";
-        ["mLatency", "mWs", "mPriority", "mTps"].forEach(id => { const el = document.getElementById(id); el.className = "metric-val"; el.textContent = "—"; });
+        ["mLatency", "mWs", "mPriority", "mTps"].forEach(id => { const el = document.getElementById(id); el.className = "tele-val tabular"; el.textContent = "—"; });
         document.getElementById("mModels").textContent = "等待检测";
         document.getElementById("mWsSub").textContent = "101 握手";
         document.getElementById("mPrioritySub").textContent = "透传校验";
         document.getElementById("mTtft").textContent = "TTFT";
         return;
       }
-      document.getElementById("probeTime").textContent = res.tested_at;
+      document.getElementById("probeTime").textContent = String(res.tested_at).slice(11, 16) || res.tested_at;
       const mLat = document.getElementById("mLatency");
-      mLat.className = "metric-val " + (res.models_ok ? "ok" : "err");
+      mLat.className = "tele-val tabular " + (res.models_ok ? "ok" : "err");
       mLat.textContent = res.models_latency_ms != null ? `${res.models_latency_ms} ms` : "失败";
       const cf = res.cf_ray ? ` · CF ${res.cf_ray.split("-").pop()}` : "";
       document.getElementById("mModels").textContent = res.models_ok ? `${res.models_count} 模型${cf}` : (res.error || "异常");
 
       const mWs = document.getElementById("mWs");
-      mWs.className = "metric-val " + (res.websocket_ok ? "ok" : "err");
-      mWs.textContent = res.websocket_ok ? "支持 101" : "不支持";
+      mWs.className = "tele-val tabular " + (res.websocket_ok ? "ok" : "err");
+      mWs.textContent = res.websocket_ok ? "101 支持" : "不支持";
       document.getElementById("mWsSub").textContent = res.websocket_ms != null ? `握手 ${res.websocket_ms} ms` : (res.websocket_status || "失败");
 
       const mPri = document.getElementById("mPriority");
-      if (res.priority_supported === true) { mPri.className = "metric-val ok"; mPri.textContent = "已透传"; document.getElementById("mPrioritySub").textContent = "高速算力"; }
-      else if (res.priority_supported === false) { mPri.className = "metric-val warn"; mPri.textContent = "普通通道"; document.getElementById("mPrioritySub").textContent = "未透传 priority"; }
-      else { mPri.className = "metric-val"; mPri.textContent = "—"; document.getElementById("mPrioritySub").textContent = res.error || "未测出"; }
+      if (res.priority_supported === true) { mPri.className = "tele-val tabular ok"; mPri.textContent = "已透传"; document.getElementById("mPrioritySub").textContent = "高速通道"; }
+      else if (res.priority_supported === false) { mPri.className = "tele-val tabular warn"; mPri.textContent = "普通通道"; document.getElementById("mPrioritySub").textContent = "未透传 priority"; }
+      else { mPri.className = "tele-val tabular"; mPri.textContent = "—"; document.getElementById("mPrioritySub").textContent = res.error || "未测出"; }
 
       const mTps = document.getElementById("mTps");
-      mTps.className = "metric-val " + (res.stream_tps >= 300 ? "ok" : (res.stream_tps ? "warn" : "err"));
+      mTps.className = "tele-val tabular " + (res.stream_tps >= 240 ? "ok" : (res.stream_tps ? "warn" : "err"));
       mTps.textContent = res.stream_tps ? `${res.stream_tps} t/s` : "—";
       document.getElementById("mTtft").textContent = res.ttft_s != null ? `TTFT ${res.ttft_s} s` : "—";
     }
 
     // ==================== 统计看板 ====================
-    async function toggleStatsView(forceState = null) {
-      state.showingStats = forceState !== null ? forceState : !state.showingStats;
-      document.getElementById("configView").classList.toggle("hidden", state.showingStats);
-      document.getElementById("statsView").classList.toggle("hidden", !state.showingStats);
-      document.getElementById("btnViewStats").className = "mini-btn" + (state.showingStats ? " accent" : "");
-      if (state.showingStats) await loadUsageStats();
-    }
-
     async function loadUsageStats() {
       const res = await window.pywebview.api.get_usage_stats();
       if (!res.ok) { toast(res.error || "读取统计失败", "error"); return; }
-      document.getElementById("statsUpdatedAt").textContent = `更新于 ${res.updated_at}`;
+      document.getElementById("statsUpdatedAt").textContent = `本地会话日志实时统计 · 更新于 ${res.updated_at}`;
       document.getElementById("kpiTodayTok").textContent = fmtTokens(res.today.total);
       document.getElementById("kpiTodayReq").textContent = `请求 ${res.today.requests} 次 · 输出 ${fmtTokens(res.today.output)}`;
       document.getElementById("kpiTodayCache").textContent = `${res.today.cache_rate}%`;
       document.getElementById("kpiTodayCachedTok").textContent = `命中 ${fmtTokens(res.today.cached)} / ${fmtTokens(res.today.input)}`;
       document.getElementById("kpiWeekTok").textContent = fmtTokens(res.week.total);
-      document.getElementById("kpiWeekReq").textContent = `请求 ${res.week.requests} 次`;
+      document.getElementById("kpiWeekReq").textContent = `共 ${res.week.requests} 次请求`;
       document.getElementById("kpiWeekCache").textContent = `${res.week.cache_rate}%`;
-      document.getElementById("kpiWeekOut").textContent = `输出 ${fmtTokens(res.week.output)}`;
+      document.getElementById("kpiWeekOut").textContent = `累计输出 ${fmtTokens(res.week.output)}`;
 
       const daily = res.daily || [];
       const maxVal = Math.max(1, ...daily.map(d => d.total));
-      document.getElementById("dailyBarChart").innerHTML = daily.map(d => {
-        const pct = Math.max(2, Math.round((d.total / maxVal) * 100));
+      document.getElementById("dailyBarChart").innerHTML = daily.map((d, idx) => {
+        const pct = d.total > 0 ? Math.max(5, Math.round((d.total / maxVal) * 100)) : 0;
+        const isToday = idx === daily.length - 1;
         return `
-          <div class="bar-col" title="${d.date}：总计 ${fmtTokens(d.total)}（请求 ${d.requests} 次 · 缓存命中 ${d.cache_rate}%）">
-            <div class="bar-val">${d.total > 0 ? fmtTokens(d.total) : "0"}</div>
-            <div class="bar-track"><div class="bar-fill" style="height:${d.total > 0 ? pct : 0}%"></div></div>
-            <div class="bar-date">${escapeHtml(d.label)}</div>
+          <div class="chart-col ${isToday ? "is-today" : ""}" title="${d.date}：${fmtTokens(d.total)} Token · ${d.requests} 次请求 · 缓存命中 ${d.cache_rate}%">
+            <div class="chart-val tabular">${d.total > 0 ? fmtTokens(d.total) : "0"}</div>
+            <div class="chart-track"><div class="chart-bar" style="height:${pct}%"></div></div>
+            <div class="chart-date tabular">${escapeHtml(d.label)}</div>
           </div>
         `;
       }).join("");
@@ -2011,13 +2458,13 @@
       const models = res.models || [];
       document.getElementById("modelRankList").innerHTML = models.length
         ? models.map(m => `
-            <div class="mr-item">
-              <div class="mr-head">
-                <span style="color:#fff;">${escapeHtml(m.model)}</span>
-                <span style="color:var(--text-secondary);">${fmtTokens(m.total)} (${m.share}%)</span>
+            <div>
+              <div class="rank-head">
+                <span style="color:var(--text-primary); font-weight:600;">${escapeHtml(m.model)}</span>
+                <span class="tabular" style="color:var(--text-secondary);">${fmtTokens(m.total)} (${m.share}%)</span>
               </div>
-              <div class="mr-track"><div class="mr-fill" style="width:${Math.max(3, m.share)}%"></div></div>
-              <div style="font-size:10.5px; color:var(--text-muted); font-family:var(--font-mono);">请求 ${m.requests} 次 · 缓存命中 ${m.cache_rate}%</div>
+              <div class="rank-bar"><div class="rank-fill" style="width:${Math.max(4, m.share)}%"></div></div>
+              <div class="rank-meta tabular">请求 ${m.requests} 次 · 缓存命中 ${m.cache_rate}%</div>
             </div>
           `).join("")
         : `<div style="color:var(--text-muted); font-size:12px;">近 7 天暂无本地会话记录</div>`;
@@ -2035,8 +2482,7 @@
       const payload = collectFormPayload();
       const res = await window.pywebview.api.apply_profile(payload);
       if (res.ok) {
-        const tip = res.restarted ? "已切换并重启 Codex" : `已切换到「${payload.name}」，重启 Codex 生效`;
-        toast(tip, "success");
+        toast(res.restarted ? "已切换并重启 Codex" : `已切换到「${payload.name}」`, "success");
         await refreshAll(true);
       } else toast(res.error || "切换失败", "error");
     }
@@ -2048,24 +2494,6 @@
         toast(res.restarted ? `已切到「${res.name}」并重启 Codex` : `已切到「${res.name}」`, "success");
         await refreshAll(true);
       } else toast(res.error || "切换失败", "error");
-    }
-
-    async function switchFullestOfficial() {
-      const btn = document.getElementById("btnFullest");
-      btn.disabled = true;
-      btn.textContent = "挑选中...";
-      try {
-        const res = await window.pywebview.api.switch_fullest_official(true);
-        if (res.ok) {
-          state.activeTab = "official";
-          state.selectedId = res.id;
-          toast(res.message, "success");
-          await refreshAll(true);
-        } else toast(res.error || "切换失败", "error");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "⚡ 最满号";
-      }
     }
 
     async function fetchModelsForCurrent() {
@@ -2194,7 +2622,7 @@
 
     async function addNewRelay() {
       const res = await window.pywebview.api.add_relay();
-      if (res.ok) { state.activeTab = "relay"; state.selectedId = res.id; if (state.showingStats) toggleStatsView(false); await refreshAll(true); document.getElementById("fldName").focus(); toast("已新增中转站", "info"); }
+      if (res.ok) { state.activeTab = "relay"; state.selectedId = res.id; setMainView("workspace"); await refreshAll(true); document.getElementById("fldName").focus(); toast("已新增中转站", "info"); }
     }
     async function duplicateCurrent() {
       const p = getSelectedProfile();
@@ -2230,22 +2658,19 @@
       } finally {
         state.probing = false;
         btn.disabled = false;
-        btn.textContent = "测速体检";
+        btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg> 测速体检`;
       }
     }
 
-    function openBackupModal() { document.getElementById("backupModal").classList.remove("hidden"); }
-    function closeBackupModal() { document.getElementById("backupModal").classList.add("hidden"); }
     async function runExportBackup() {
       const res = await window.pywebview.api.export_backup();
       if (res.cancelled) return;
-      if (res.ok) { closeBackupModal(); toast(res.message, "success"); }
-      else toast(res.error || "导出失败", "error");
+      toast(res.ok ? res.message : (res.error || "导出失败"), res.ok ? "success" : "error");
     }
     async function runImportBackup() {
       const res = await window.pywebview.api.import_backup();
       if (res.cancelled) return;
-      if (res.ok) { closeBackupModal(); toast(res.message, "success"); await refreshAll(false); }
+      if (res.ok) { toast(res.message, "success"); setMainView("workspace"); await refreshAll(false); }
       else toast(res.error || "导入失败", "error");
     }
 
@@ -2254,7 +2679,6 @@
       toast(res.message, res.ok ? "success" : "error");
       await refreshAll(true);
     }
-
     async function restartCodex() {
       const res = await window.pywebview.api.restart_codex();
       toast(res.message, res.ok ? "success" : "error");
@@ -2267,22 +2691,22 @@
       if (state.checkingUpdate) return;
       state.checkingUpdate = true;
       const badge = document.getElementById("appVersionBadge");
-      if (!silent) badge.textContent = "检查中...";
       try {
         await waitApiReady();
         const res = await window.pywebview.api.check_update();
         if (!res.ok) {
-          if (!silent) { badge.textContent = "v" + state.version; toast(res.error || "检查更新失败", "error"); }
+          if (!silent) toast(res.error || "检查更新失败", "error");
           return;
         }
         state.updateInfo = res;
         if (res.has_update) {
-          badge.textContent = `↑ v${res.latest_version}`;
+          badge.textContent = "新";
+          badge.title = `发现新版本 v${res.latest_version}，点击更新`;
           badge.classList.add("has-update");
           if (!silent) openUpdateModal();
-          else toast(`发现新版本 v${res.latest_version}，点击左上角版本号更新`, "info");
+          else toast(`发现新版本 v${res.latest_version}，点左下角版本号更新`, "info");
         } else {
-          badge.textContent = "v" + state.version;
+          badge.textContent = state.version.split(".").slice(0, 2).join(".");
           badge.classList.remove("has-update");
           if (!silent) toast(`当前已是最新版本 v${state.version}`, "success");
         }
@@ -2323,7 +2747,7 @@
         const res = await window.pywebview.api.git_pull_update();
         if (res.ok) { closeUpdateModal(); toast(res.message, "success"); }
         else toast(res.error || "拉取失败", "error");
-      } finally { btn.disabled = false; btn.textContent = "git pull 更新"; }
+      } finally { btn.disabled = false; btn.textContent = "git pull"; }
     }
 
     window.addEventListener("DOMContentLoaded", async () => {

@@ -3,7 +3,7 @@
 纯标准库 Win32 单实例防多开 + 原生系统托盘（tray_win32.py）
 零外部依赖（纯 ctypes），支持：
 1. Named Mutex 单实例锁定 + 唤醒已有窗口（包括已隐藏到托盘的窗口）；
-2. 系统托盘图标、左键/双击唤起、右键动态快捷切换菜单（官方账号/中转站/切最满号/重启 Codex/退出）。
+2. 系统托盘图标、左键/双击唤起、右键动态快捷切换菜单（官方账号/中转站/重启 Codex/退出）。
 """
 
 from __future__ import annotations
@@ -206,7 +206,6 @@ class Win32TrayIcon:
         tooltip: str,
         on_show: Callable[[], None],
         on_switch_profile: Callable[[str], None],
-        on_switch_fullest: Callable[[], None],
         on_restart_codex: Callable[[], None],
         on_quit: Callable[[], None],
         get_menu_snapshot: Callable[[], dict[str, Any]],
@@ -215,7 +214,6 @@ class Win32TrayIcon:
         self.tooltip = tooltip
         self.on_show = on_show
         self.on_switch_profile = on_switch_profile
-        self.on_switch_fullest = on_switch_fullest
         self.on_restart_codex = on_restart_codex
         self.on_quit = on_quit
         self.get_menu_snapshot = get_menu_snapshot
@@ -290,8 +288,7 @@ class Win32TrayIcon:
                     cmd_id += 1
 
             user32.AppendMenuW(hmenu, MF_POPUP, sub_menu, "快速切换")
-            user32.AppendMenuW(hmenu, MF_STRING, 1002, "⚡ 一键切最满官方号")
-            user32.AppendMenuW(hmenu, MF_STRING, 1003, "🔄 重启 Codex 桌面版")
+            user32.AppendMenuW(hmenu, MF_STRING, 1003, "重启 Codex 桌面版")
             user32.AppendMenuW(hmenu, MF_SEPARATOR, 0, None)
             user32.AppendMenuW(hmenu, MF_STRING, 1099, "退出 Codex Switcher")
 
@@ -311,8 +308,6 @@ class Win32TrayIcon:
 
             if chosen == 1001:
                 threading.Thread(target=self.on_show, daemon=True).start()
-            elif chosen == 1002:
-                threading.Thread(target=self.on_switch_fullest, daemon=True).start()
             elif chosen == 1003:
                 threading.Thread(target=self.on_restart_codex, daemon=True).start()
             elif chosen == 1099:

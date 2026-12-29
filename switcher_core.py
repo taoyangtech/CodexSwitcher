@@ -63,7 +63,7 @@ def _resolve_data_dir() -> Path:
 
 
 # 应用版本号与仓库信息（单一数据源）
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.4.0"
 GITHUB_REPO = "taoyangtech/CodexSwitcher"
 
 # 路径常量
@@ -103,10 +103,11 @@ DEFAULT_ENABLED_MODELS = [
 
 @dataclass
 class AppSettings:
-    """全局应用设置（统一控制本地转发、切换自动重启、托盘行为等）。"""
+    """全局应用设置（统一控制本地转发、切换自动重启、托盘行为与界面主题）。"""
     global_force_priority_proxy: bool = False
     auto_restart_codex: bool = False
     minimize_to_tray: bool = True
+    theme: str = "dark"  # dark | light
 
 
 @dataclass
@@ -1021,7 +1022,7 @@ def inspect_current_state(
             p5 = (q.get("primary") or {}).get("remaining_percent")
             if q.get("limit_reached") or (p5 is not None and float(p5) < 10.0):
                 state["warnings"].append(
-                    f"额度预警：当前官方账号 5h 仅剩 {p5}%，建议点击「切最满号」无缝换号。"
+                    f"额度预警：当前官方账号 5h 仅剩 {p5}%，建议切换其他账号或中转站。"
                 )
 
     return state
@@ -1802,24 +1803,6 @@ def fetch_all_relay_balances(profiles: list[Profile]) -> dict[str, dict[str, Any
             except Exception as exc:
                 results[p.id] = {"ok": False, "supported": False, "error": str(exc)}
     return results
-
-
-def pick_fullest_official_profile(profiles: list[Profile]) -> Profile | None:
-    """按实时 5h 余量 -> 7d 余量降序挑出当前最满血、未触顶的官方账号。"""
-    officials = [p for p in profiles if p.mode == "official"]
-    if not officials:
-        return None
-
-    def score(p: Profile) -> tuple[int, float, float]:
-        q = p.last_quota if isinstance(p.last_quota, dict) else {}
-        if not q.get("ok"):
-            return (0, -1.0, -1.0)
-        allowed = 0 if q.get("limit_reached") else 1
-        p5 = float((q.get("primary") or {}).get("remaining_percent") or 0.0)
-        p7 = float((q.get("secondary") or {}).get("remaining_percent") or 0.0)
-        return (allowed, p5, p7)
-
-    return max(officials, key=score)
 
 
 def export_backup_zip(

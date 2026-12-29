@@ -61,7 +61,6 @@ from switcher_core import (
     inspect_current_state,
     load_profiles,
     load_settings,
-    pick_fullest_official_profile,
     probe_relay,
     register_official_auth_dict,
     restart_codex_desktop,
@@ -119,6 +118,8 @@ class SwitcherApi:
                 self.settings.auto_restart_codex = bool(patch["auto_restart_codex"])
             if "minimize_to_tray" in patch:
                 self.settings.minimize_to_tray = bool(patch["minimize_to_tray"])
+            if "theme" in patch and str(patch["theme"]) in ("dark", "light"):
+                self.settings.theme = str(patch["theme"])
             self._persist()
 
             msg = "全局设置已更新"
@@ -250,39 +251,6 @@ class SwitcherApi:
                 "name": target.name,
                 "restarted": res.get("restarted", False),
                 "logs": res.get("logs", []),
-            }
-        except Exception as exc:
-            return {"ok": False, "error": str(exc)}
-
-    def switch_fullest_official(self, refresh_first: bool = True) -> dict[str, Any]:
-        """自动刷新官方额度后，一键切换到剩余额度最满的官方账号。"""
-        officials = [p for p in self.profiles if p.mode == "official"]
-        if not officials:
-            return {"ok": False, "error": "当前没有已添加的官方账号"}
-        if refresh_first:
-            fetch_all_official_quotas(self.profiles, ACCOUNTS_DIR, CODEX_DIR)
-            self._persist()
-        best = pick_fullest_official_profile(self.profiles)
-        if not best:
-            return {"ok": False, "error": "未找到可用官方账号"}
-        try:
-            res = apply_profile(
-                best,
-                self.profiles,
-                CODEX_DIR,
-                ACCOUNTS_DIR,
-                CATALOGS_DIR,
-                global_force_proxy=self.settings.global_force_priority_proxy,
-                auto_restart=self.settings.auto_restart_codex,
-            )
-            p5 = ((best.last_quota or {}).get("primary") or {}).get("remaining_percent")
-            suffix = f"（5h 余量 {p5}%）" if p5 is not None else ""
-            return {
-                "ok": True,
-                "id": best.id,
-                "name": best.name,
-                "restarted": res.get("restarted", False),
-                "message": f"已切换到最满官方号：{best.name}{suffix}",
             }
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
@@ -662,10 +630,10 @@ def main() -> None:
             title=f"Codex Switcher v{APP_VERSION}",
             html=html_content,
             js_api=api,
-            width=1240,
-            height=820,
-            min_size=(1040, 700),
-            background_color="#070a11",
+            width=1280,
+            height=840,
+            min_size=(1060, 700),
+            background_color="#09090b" if api.settings.theme != "light" else "#f8fafc",
         )
 
         # 点窗口右上角 × 时，若启用了「最小化到托盘」，则隐藏至托盘不退出
@@ -704,19 +672,11 @@ def main() -> None:
             except Exception:
                 pass
 
-        def _tray_fullest() -> None:
-            api.switch_fullest_official(refresh_first=True)
-            try:
-                window.evaluate_js("refreshAll(true)")
-            except Exception:
-                pass
-
         tray = Win32TrayIcon(
             icon_path=ICON_PATH,
             tooltip=f"Codex Switcher v{APP_VERSION}",
             on_show=_show_win,
             on_switch_profile=_tray_switch,
-            on_switch_fullest=_tray_fullest,
             on_restart_codex=lambda: restart_codex_desktop(),
             on_quit=api._do_real_exit,
             get_menu_snapshot=_tray_snapshot,

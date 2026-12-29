@@ -1587,6 +1587,117 @@
     .setting-title { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
     .setting-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
+    /* ==================== MCP 与 Skills 扩展管理 ==================== */
+    .ext-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .mcp-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      transition: background 120ms var(--ease);
+    }
+    .mcp-row:last-child { border-bottom: none; }
+    .mcp-row:hover { background: var(--bg-hover); }
+    .mcp-row.disabled { opacity: 0.62; }
+    .mcp-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .mcp-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .mcp-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); flex-shrink: 0; }
+    .mcp-row.disabled .mcp-dot { background: var(--text-muted); }
+    .mcp-id { font-family: var(--font-mono); font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+    .mcp-cmd {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mcp-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .skills-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 960px) {
+      .skills-grid { grid-template-columns: 1fr; }
+    }
+    .skill-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 13px;
+      padding: 15px 17px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transition: border-color 140ms var(--ease);
+    }
+    .skill-card:hover { border-color: var(--border-default); }
+    .skill-card.disabled { opacity: 0.64; }
+    .skill-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .skill-title-wrap { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .skill-name {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .skill-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 37px;
+    }
+    .skill-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .skill-meta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .modal-panel.wide { width: 620px; }
+    textarea.md-editor {
+      width: 100%;
+      height: 290px;
+      padding: 12px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      resize: vertical;
+      outline: none;
+      user-select: text;
+    }
+    textarea.md-editor:focus { border-color: var(--border-strong); }
+
     /* Toast */
     .toast-stack { position: fixed; bottom: 18px; right: 20px; z-index: 999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
     .toast {
@@ -1641,6 +1752,15 @@
             <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
             <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
             <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+        </button>
+
+        <button class="rail-btn" id="navExtensions" onclick="setMainView('extensions')" title="MCP 与 Skills 管理" aria-label="MCP 与 Skills 管理">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22v-5"></path>
+            <path d="M9 8V2"></path>
+            <path d="M15 8V2"></path>
+            <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"></path>
           </svg>
         </button>
 
@@ -2030,7 +2150,55 @@
             </section>
           </div>
 
-          <!-- ==================== 视图 B：7 日用量看板 ==================== -->
+          <!-- ==================== 视图 B：MCP 与 Skills 扩展管理 ==================== -->
+          <div id="viewExtensions" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+            <div class="detail-hero">
+              <div>
+                <h1 class="hero-title">MCP 与 Skills 管理</h1>
+                <div class="hero-sub" id="extSummarySub">管理 ~/.codex/config.toml 的 MCP 服务与 ~/.codex/skills 技能</div>
+              </div>
+              <div class="hero-actions">
+                <div class="mf-tabs" style="height:34px; padding:3px;">
+                  <button type="button" class="mf-tab active" id="extTabMcp" onclick="setExtTab('mcp')" style="height:26px; padding:0 12px;">MCP 服务 <span class="mf-cnt tabular" id="extCntMcp">0</span></button>
+                  <button type="button" class="mf-tab" id="extTabSkills" onclick="setExtTab('skills')" style="height:26px; padding:0 12px;">Skills 技能 <span class="mf-cnt tabular" id="extCntSkills">0</span></button>
+                </div>
+                <button class="btn btn-icon" onclick="loadExtensions()" title="刷新">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                </button>
+                <button class="btn btn-cta" id="btnAddMcp" onclick="openMcpModal(null)">添加 MCP</button>
+                <button class="btn hidden" id="btnImportSkillDir" onclick="importSkillDir()">导入目录</button>
+                <button class="btn btn-cta hidden" id="btnNewSkill" onclick="openNewSkillModal()">新建技能</button>
+              </div>
+            </div>
+
+            <!-- MCP 服务列表 -->
+            <div id="extMcpPanel" style="display:flex; flex-direction:column; gap:12px;">
+              <div class="settings-stack" id="mcpListBox"></div>
+            </div>
+
+            <!-- Skills 技能列表 -->
+            <div id="extSkillsPanel" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+              <div class="ext-toolbar">
+                <div class="mf-tabs">
+                  <button type="button" class="mf-tab active" id="skFilterUser" onclick="setSkillFilter('user')">用户技能 <span class="mf-cnt tabular" id="skCntUser">0</span></button>
+                  <button type="button" class="mf-tab" id="skFilterSystem" onclick="setSkillFilter('system')">系统内置 <span class="mf-cnt tabular" id="skCntSystem">0</span></button>
+                  <button type="button" class="mf-tab" id="skFilterAll" onclick="setSkillFilter('all')">全部 <span class="mf-cnt tabular" id="skCntAll">0</span></button>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <div class="input-wrap" style="width:240px;">
+                    <span class="input-icon-left">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </span>
+                    <input type="text" id="skillSearchInput" style="height:31px; padding-left:30px;" placeholder="搜索技能名称或说明..." oninput="renderSkillsGrid()" />
+                  </div>
+                  <button class="btn btn-sm" style="height:31px;" onclick="importSkillFile()">导入 SKILL.md</button>
+                </div>
+              </div>
+              <div class="skills-grid" id="skillsGridBox"></div>
+            </div>
+          </div>
+
+          <!-- ==================== 视图 C：7 日用量看板 ==================== -->
           <div id="viewAnalytics" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
             <div class="detail-hero">
               <div>
@@ -2236,6 +2404,128 @@
     </div>
   </div>
 
+  <!-- 添加/编辑 MCP 弹窗 -->
+  <div class="modal-backdrop hidden" id="mcpModal" onclick="if(event.target===this)closeMcpModal()">
+    <div class="modal-panel wide">
+      <div class="modal-hd">
+        <div class="modal-title" id="mcpModalTitle">添加 MCP 服务</div>
+        <button class="btn btn-ghost btn-sm" onclick="closeMcpModal()">关闭</button>
+      </div>
+      <div class="seg-control" id="mcpModeTabs" style="width:240px;">
+        <button type="button" class="seg-opt active" id="mcpTabForm" onclick="setMcpModalTab('form')">表单配置</button>
+        <button type="button" class="seg-opt" id="mcpTabJson" onclick="setMcpModalTab('json')">粘贴 JSON 导入</button>
+      </div>
+
+      <div id="mcpFormPane" class="field-stack">
+        <div class="field-row-2">
+          <div class="field">
+            <label for="mcpFldId">服务 ID</label>
+            <input type="text" id="mcpFldId" class="mono" placeholder="如 context7 / filesystem" />
+          </div>
+          <div class="field">
+            <label>接入方式</label>
+            <div class="seg-control">
+              <button type="button" class="seg-opt active" id="mcpTrStdio" onclick="setMcpTransport('stdio')">STDIO 命令</button>
+              <button type="button" class="seg-opt" id="mcpTrHttp" onclick="setMcpTransport('http')">HTTP 远程</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="mcpStdioFields" class="field-stack">
+          <div class="field-row-2">
+            <div class="field">
+              <label for="mcpFldCmd">启动命令</label>
+              <input type="text" id="mcpFldCmd" class="mono" placeholder="npx / uvx / python / node" />
+            </div>
+            <div class="field">
+              <label for="mcpFldTimeout">启动超时秒数（可选）</label>
+              <input type="number" id="mcpFldTimeout" class="mono" placeholder="默认留空" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="mcpFldArgs">命令参数（每行一个）</label>
+            <textarea class="json-area" id="mcpFldArgs" style="height:72px;" placeholder="-y&#10;@upstash/context7-mcp"></textarea>
+          </div>
+        </div>
+
+        <div id="mcpHttpFields" class="field-stack hidden">
+          <div class="field">
+            <label for="mcpFldUrl">远程 MCP URL</label>
+            <input type="text" id="mcpFldUrl" class="mono" placeholder="https://mcp.example.com/mcp" />
+          </div>
+          <div class="field">
+            <label for="mcpFldHeaders">HTTP 请求头（每行 KEY=VALUE，可选）</label>
+            <textarea class="json-area" id="mcpFldHeaders" style="height:66px;" placeholder="Authorization=Bearer xxx"></textarea>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="mcpFldEnv">环境变量（每行 KEY=VALUE，可选）</label>
+          <textarea class="json-area" id="mcpFldEnv" style="height:68px;" placeholder="API_KEY=your_key"></textarea>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button class="btn btn-ghost" onclick="closeMcpModal()">取消</button>
+          <button class="btn btn-cta" onclick="submitMcpForm()">保存 MCP</button>
+        </div>
+      </div>
+
+      <div id="mcpJsonPane" class="field-stack hidden">
+        <div class="field">
+          <label for="mcpFldJson">粘贴标准 mcpServers JSON（兼容 Claude / Cursor / Codex）</label>
+          <textarea class="md-editor" id="mcpFldJson" style="height:210px;" placeholder='{\n  "mcpServers": {\n    "context7": {\n      "command": "npx",\n      "args": ["-y", "@upstash/context7-mcp"]\n    }\n  }\n}'></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button class="btn btn-ghost" onclick="closeMcpModal()">取消</button>
+          <button class="btn btn-cta" onclick="submitMcpJson()">一键解析导入</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新建/查看/编辑 Skill 弹窗 -->
+  <div class="modal-backdrop hidden" id="skillModal" onclick="if(event.target===this)closeSkillModal()">
+    <div class="modal-panel wide">
+      <div class="modal-hd">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="modal-title" id="skillModalTitle">新建技能</div>
+          <span class="badge hidden" id="skillReadonlyBadge">系统内置 · 只读</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="closeSkillModal()">关闭</button>
+      </div>
+
+      <div id="skillCreateFields" class="field-stack">
+        <div class="field">
+          <label for="skFldName">技能名称（英文目录短名，如 code-reviewer）</label>
+          <input type="text" id="skFldName" class="mono" placeholder="my-custom-skill" />
+        </div>
+        <div class="field">
+          <label for="skFldDesc">触发说明（Codex 根据此描述自动判断是否启用）</label>
+          <input type="text" id="skFldDesc" placeholder="描述这个技能的用途与触发场景..." />
+        </div>
+        <div class="field">
+          <label for="skFldBody">技能指令（Markdown 正文）</label>
+          <textarea class="md-editor" id="skFldBody" style="height:210px;" placeholder="# 工作流程&#10;1. ..."></textarea>
+        </div>
+      </div>
+
+      <div id="skillEditRawFields" class="field-stack hidden">
+        <div class="field">
+          <label for="skFldRaw">SKILL.md 原文</label>
+          <textarea class="md-editor" id="skFldRaw"></textarea>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span class="mono" id="skFldPathHint" style="font-size:11px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+        <div style="display:flex; gap:8px; flex-shrink:0;">
+          <button class="btn btn-ghost" onclick="closeSkillModal()">关闭</button>
+          <button class="btn btn-cta" id="btnSaveSkill" onclick="submitSkillModal()">保存技能</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 发现新版本弹窗 -->
   <div class="modal-backdrop hidden" id="updateModal" onclick="if(event.target===this)closeUpdateModal()">
     <div class="modal-panel">
@@ -2374,16 +2664,19 @@
       shell.classList.toggle("no-list", view !== "workspace");
 
       document.getElementById("navWorkspace").classList.toggle("active", view === "workspace");
+      document.getElementById("navExtensions").classList.toggle("active", view === "extensions");
       document.getElementById("navAnalytics").classList.toggle("active", view === "analytics");
       document.getElementById("navBackup").classList.toggle("active", view === "backup");
       document.getElementById("navSettings").classList.toggle("active", view === "settings");
 
       document.getElementById("viewWorkspace").classList.toggle("hidden", view !== "workspace");
+      document.getElementById("viewExtensions").classList.toggle("hidden", view !== "extensions");
       document.getElementById("viewAnalytics").classList.toggle("hidden", view !== "analytics");
       document.getElementById("viewBackup").classList.toggle("hidden", view !== "backup");
       document.getElementById("viewSettings").classList.toggle("hidden", view !== "settings");
 
       if (view === "analytics") loadUsageStats();
+      if (view === "extensions") loadExtensions();
     }
 
     function getSelectedProfile() {
@@ -3021,6 +3314,318 @@
       mTps.className = "tele-val tabular " + (res.stream_tps >= 240 ? "ok" : (res.stream_tps ? "warn" : "err"));
       mTps.textContent = res.stream_tps ? `${res.stream_tps} t/s` : "—";
       document.getElementById("mTtft").textContent = res.ttft_s != null ? `首字 ${res.ttft_s} s` : "—";
+    }
+
+    // ==================== MCP 与 Skills 扩展管理 ====================
+    let extState = {
+      tab: "mcp", // mcp | skills
+      skillFilter: "user", // user | system | all
+      mcps: [],
+      skills: [],
+      editingMcpOrigId: "",
+      mcpModalTab: "form",
+      mcpTransport: "stdio",
+      skillModalMode: "create", // create | edit | view
+      editingSkillFolder: "",
+      editingSkillEnabled: true,
+    };
+
+    function setExtTab(tab) {
+      extState.tab = tab;
+      const isMcp = tab === "mcp";
+      document.getElementById("extTabMcp").classList.toggle("active", isMcp);
+      document.getElementById("extTabSkills").classList.toggle("active", !isMcp);
+      document.getElementById("extMcpPanel").classList.toggle("hidden", !isMcp);
+      document.getElementById("extSkillsPanel").classList.toggle("hidden", isMcp);
+      document.getElementById("btnAddMcp").classList.toggle("hidden", !isMcp);
+      document.getElementById("btnImportSkillDir").classList.toggle("hidden", isMcp);
+      document.getElementById("btnNewSkill").classList.toggle("hidden", isMcp);
+    }
+
+    function setSkillFilter(f) {
+      extState.skillFilter = f;
+      document.getElementById("skFilterUser").classList.toggle("active", f === "user");
+      document.getElementById("skFilterSystem").classList.toggle("active", f === "system");
+      document.getElementById("skFilterAll").classList.toggle("active", f === "all");
+      renderSkillsGrid();
+    }
+
+    async function loadExtensions() {
+      await waitApiReady();
+      const res = await window.pywebview.api.get_extensions_overview();
+      if (!res.ok) { toast(res.error || "读取 MCP / Skills 失败", "error"); return; }
+      extState.mcps = res.mcps || [];
+      extState.skills = res.skills || [];
+
+      const usrSkills = extState.skills.filter(s => !s.is_system);
+      const sysSkills = extState.skills.filter(s => s.is_system);
+      document.getElementById("extCntMcp").textContent = extState.mcps.length;
+      document.getElementById("extCntSkills").textContent = extState.skills.length;
+      document.getElementById("skCntUser").textContent = usrSkills.length;
+      document.getElementById("skCntSystem").textContent = sysSkills.length;
+      document.getElementById("skCntAll").textContent = extState.skills.length;
+      document.getElementById("extSummarySub").textContent =
+        `${extState.mcps.length} 个 MCP 服务 · ${usrSkills.length} 个用户技能 · ${sysSkills.length} 个系统内置（修改后重启 Codex 生效）`;
+
+      renderMcpList();
+      renderSkillsGrid();
+    }
+
+    function renderMcpList() {
+      const box = document.getElementById("mcpListBox");
+      if (!extState.mcps.length) {
+        box.innerHTML = `<div style="padding:36px 20px; text-align:center; color:var(--text-muted); font-size:12.5px;">暂无已配置的 MCP 服务，点击右上角「添加 MCP」或粘贴 JSON 一键导入</div>`;
+        return;
+      }
+      box.innerHTML = extState.mcps.map(m => {
+        const envCount = Object.keys(m.env || {}).length;
+        const safeId = escapeHtml(m.id);
+        return `
+          <div class="mcp-row ${m.enabled ? "" : "disabled"}">
+            <div class="mcp-main">
+              <div class="mcp-head">
+                <span class="mcp-dot"></span>
+                <span class="mcp-id">${safeId}</span>
+                <span class="badge mono">${m.transport === "http" ? "HTTP" : "STDIO"}</span>
+                ${m.is_system ? `<span class="badge">系统内置</span>` : ""}
+                ${envCount ? `<span class="badge mono">${envCount} ENV</span>` : ""}
+              </div>
+              <div class="mcp-cmd" title="${escapeHtml(m.summary)}">${escapeHtml(m.summary)}</div>
+            </div>
+            <div class="mcp-actions">
+              <div class="sw-item ${m.enabled ? "on" : ""}" onclick="toggleMcpItem('${safeId}', ${!m.enabled})" title="${m.enabled ? "点击停用" : "点击启用"}">
+                <span class="sw-track"><span class="sw-thumb"></span></span>
+              </div>
+              ${m.is_system ? "" : `<button class="btn btn-sm" onclick="openMcpModal('${safeId}')">编辑</button>`}
+              ${m.is_system ? "" : `<button class="btn btn-danger btn-sm" onclick="deleteMcpItem('${safeId}')">删除</button>`}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderSkillsGrid() {
+      const box = document.getElementById("skillsGridBox");
+      const kw = (document.getElementById("skillSearchInput").value || "").trim().toLowerCase();
+      let list = extState.skills.filter(s => {
+        if (extState.skillFilter === "user" && s.is_system) return false;
+        if (extState.skillFilter === "system" && !s.is_system) return false;
+        if (kw && !`${s.name} ${s.folder} ${s.description}`.toLowerCase().includes(kw)) return false;
+        return true;
+      });
+      if (!list.length) {
+        box.innerHTML = `<div class="surface-card" style="grid-column:1/-1; padding:32px; text-align:center; color:var(--text-muted); font-size:12.5px;">暂无匹配的技能，点击右上角「新建技能」或「导入目录」添加</div>`;
+        return;
+      }
+      box.innerHTML = list.map(s => {
+        const safeFolder = escapeHtml(s.folder);
+        const safePath = escapeHtml(s.path).replace(/\\/g, "\\\\");
+        const statusBadge = s.is_system
+          ? `<span class="badge">系统内置</span>`
+          : (s.enabled ? `<span class="badge emerald">已启用</span>` : `<span class="badge">已停用</span>`);
+        return `
+          <div class="skill-card ${s.enabled ? "" : "disabled"}">
+            <div class="skill-hd">
+              <div class="skill-title-wrap">
+                <span class="skill-name" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</span>
+                ${statusBadge}
+              </div>
+              ${s.is_system ? "" : `
+                <div class="sw-item ${s.enabled ? "on" : ""}" onclick="toggleSkillItem('${safeFolder}', ${!s.enabled})" title="${s.enabled ? "停用技能" : "启用技能"}">
+                  <span class="sw-track"><span class="sw-thumb"></span></span>
+                </div>
+              `}
+            </div>
+            <div class="skill-desc" title="${escapeHtml(s.description)}">${escapeHtml(s.description)}</div>
+            <div class="skill-foot">
+              <span class="skill-meta">${safeFolder}${s.extra_files ? ` · +${s.extra_files} 文件` : ""}</span>
+              <div style="display:flex; gap:4px; flex-shrink:0;">
+                <button class="btn btn-ghost btn-sm" onclick="openEditSkillModal('${safeFolder}', ${s.is_system}, ${s.enabled})">${s.is_system ? "查看" : "编辑"}</button>
+                <button class="btn btn-ghost btn-sm" onclick="openPathExplorer('${safePath}')">目录</button>
+                ${s.is_system ? "" : `<button class="btn btn-danger btn-sm" onclick="deleteSkillItem('${safeFolder}', ${s.enabled})">删除</button>`}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function toggleMcpItem(mcpId, nextEnabled) {
+      const res = await window.pywebview.api.toggle_mcp(mcpId, nextEnabled);
+      if (res.ok) { toast(`${nextEnabled ? "已启用" : "已停用"} MCP：${mcpId}`, "success"); await loadExtensions(); }
+      else toast(res.error || "操作失败", "error");
+    }
+
+    async function deleteMcpItem(mcpId) {
+      if (!confirm(`确定删除 MCP 服务「${mcpId}」吗？`)) return;
+      const res = await window.pywebview.api.delete_mcp(mcpId);
+      if (res.ok) { toast(res.message, "info"); await loadExtensions(); }
+      else toast(res.error || "删除失败", "error");
+    }
+
+    function setMcpModalTab(tab) {
+      extState.mcpModalTab = tab;
+      document.getElementById("mcpTabForm").classList.toggle("active", tab === "form");
+      document.getElementById("mcpTabJson").classList.toggle("active", tab === "json");
+      document.getElementById("mcpFormPane").classList.toggle("hidden", tab !== "form");
+      document.getElementById("mcpJsonPane").classList.toggle("hidden", tab !== "json");
+    }
+
+    function setMcpTransport(tr) {
+      extState.mcpTransport = tr;
+      document.getElementById("mcpTrStdio").classList.toggle("active", tr === "stdio");
+      document.getElementById("mcpTrHttp").classList.toggle("active", tr === "http");
+      document.getElementById("mcpStdioFields").classList.toggle("hidden", tr !== "stdio");
+      document.getElementById("mcpHttpFields").classList.toggle("hidden", tr !== "http");
+    }
+
+    function openMcpModal(mcpId) {
+      const existing = mcpId ? extState.mcps.find(m => m.id === mcpId) : null;
+      extState.editingMcpOrigId = existing ? existing.id : "";
+      document.getElementById("mcpModalTitle").textContent = existing ? `编辑 MCP · ${existing.id}` : "添加 MCP 服务";
+      document.getElementById("mcpModeTabs").classList.toggle("hidden", Boolean(existing));
+      setMcpModalTab("form");
+
+      document.getElementById("mcpFldId").value = existing ? existing.id : "";
+      setMcpTransport(existing ? existing.transport : "stdio");
+      document.getElementById("mcpFldCmd").value = existing ? (existing.command || "") : "";
+      document.getElementById("mcpFldTimeout").value = existing && existing.startup_timeout_sec ? existing.startup_timeout_sec : "";
+      document.getElementById("mcpFldArgs").value = existing ? (existing.args || []).join("\n") : "";
+      document.getElementById("mcpFldUrl").value = existing ? (existing.url || "") : "";
+      document.getElementById("mcpFldHeaders").value = existing
+        ? Object.entries(existing.http_headers || {}).map(([k, v]) => `${k}=${v}`).join("\n") : "";
+      document.getElementById("mcpFldEnv").value = existing
+        ? Object.entries(existing.env || {}).map(([k, v]) => `${k}=${v}`).join("\n") : "";
+      document.getElementById("mcpFldJson").value = "";
+      document.getElementById("mcpModal").classList.remove("hidden");
+    }
+    function closeMcpModal() { document.getElementById("mcpModal").classList.add("hidden"); }
+
+    function parseKvLines(raw) {
+      const out = {};
+      for (const line of String(raw || "").split(/\r?\n/)) {
+        const s = line.trim();
+        if (!s || s.startsWith("#")) continue;
+        const idx = s.indexOf("=");
+        if (idx > 0) out[s.slice(0, idx).trim()] = s.slice(idx + 1).trim();
+      }
+      return out;
+    }
+
+    async function submitMcpForm() {
+      const payload = {
+        id: document.getElementById("mcpFldId").value.trim(),
+        original_id: extState.editingMcpOrigId,
+        transport: extState.mcpTransport,
+        command: document.getElementById("mcpFldCmd").value.trim(),
+        args: document.getElementById("mcpFldArgs").value.split(/\r?\n/).map(x => x.trim()).filter(Boolean),
+        url: document.getElementById("mcpFldUrl").value.trim(),
+        http_headers: parseKvLines(document.getElementById("mcpFldHeaders").value),
+        env: parseKvLines(document.getElementById("mcpFldEnv").value),
+        startup_timeout_sec: document.getElementById("mcpFldTimeout").value.trim(),
+        enabled: true,
+      };
+      const res = await window.pywebview.api.save_mcp(payload);
+      if (res.ok) { closeMcpModal(); toast(res.message, "success"); await loadExtensions(); }
+      else toast(res.error || "保存失败", "error");
+    }
+
+    async function submitMcpJson() {
+      const raw = document.getElementById("mcpFldJson").value.trim();
+      if (!raw) { toast("请先粘贴 JSON 配置", "error"); return; }
+      const res = await window.pywebview.api.import_mcp_json(raw);
+      if (res.ok) { closeMcpModal(); toast(res.message, "success"); await loadExtensions(); }
+      else toast(res.error || "导入失败", "error");
+    }
+
+    async function toggleSkillItem(folder, nextEnabled) {
+      const res = await window.pywebview.api.toggle_skill_state(folder, nextEnabled);
+      if (res.ok) { toast(res.message, "success"); await loadExtensions(); }
+      else toast(res.error || "切换失败", "error");
+    }
+
+    async function deleteSkillItem(folder, enabled) {
+      if (!confirm(`确定永久删除用户技能「${folder}」及其目录文件吗？`)) return;
+      const res = await window.pywebview.api.delete_skill_item(folder, enabled);
+      if (res.ok) { toast(res.message, "info"); await loadExtensions(); }
+      else toast(res.error || "删除失败", "error");
+    }
+
+    async function importSkillDir() {
+      const res = await window.pywebview.api.pick_and_import_skill_dir();
+      if (res.cancelled) return;
+      if (res.ok) { toast(res.message, "success"); await loadExtensions(); }
+      else toast(res.error || "导入失败", "error");
+    }
+
+    async function importSkillFile() {
+      const res = await window.pywebview.api.pick_and_import_skill_file();
+      if (res.cancelled) return;
+      if (res.ok) { toast(res.message, "success"); await loadExtensions(); }
+      else toast(res.error || "导入失败", "error");
+    }
+
+    async function openPathExplorer(p) {
+      const res = await window.pywebview.api.open_path_in_explorer(p);
+      if (!res.ok) toast(res.error || "打开目录失败", "error");
+    }
+
+    function openNewSkillModal() {
+      extState.skillModalMode = "create";
+      extState.editingSkillFolder = "";
+      extState.editingSkillEnabled = true;
+      document.getElementById("skillModalTitle").textContent = "新建技能";
+      document.getElementById("skillReadonlyBadge").classList.add("hidden");
+      document.getElementById("skillCreateFields").classList.remove("hidden");
+      document.getElementById("skillEditRawFields").classList.add("hidden");
+      document.getElementById("btnSaveSkill").classList.remove("hidden");
+      document.getElementById("skFldName").value = "";
+      document.getElementById("skFldDesc").value = "";
+      document.getElementById("skFldBody").value = "";
+      document.getElementById("skFldPathHint").textContent = "~/.codex/skills/<名称>/SKILL.md";
+      document.getElementById("skillModal").classList.remove("hidden");
+    }
+
+    async function openEditSkillModal(folder, isSystem, enabled) {
+      const res = await window.pywebview.api.get_skill_detail(folder, isSystem, enabled);
+      if (!res.ok) { toast(res.error || "读取失败", "error"); return; }
+      extState.skillModalMode = isSystem ? "view" : "edit";
+      extState.editingSkillFolder = folder;
+      extState.editingSkillEnabled = enabled;
+      document.getElementById("skillModalTitle").textContent = `${isSystem ? "查看" : "编辑"}技能 · ${res.name}`;
+      document.getElementById("skillReadonlyBadge").classList.toggle("hidden", !isSystem);
+      document.getElementById("skillCreateFields").classList.add("hidden");
+      document.getElementById("skillEditRawFields").classList.remove("hidden");
+      const rawEl = document.getElementById("skFldRaw");
+      rawEl.value = res.content || "";
+      rawEl.readOnly = Boolean(isSystem);
+      document.getElementById("btnSaveSkill").classList.toggle("hidden", Boolean(isSystem));
+      document.getElementById("skFldPathHint").textContent = res.path || "";
+      document.getElementById("skillModal").classList.remove("hidden");
+    }
+    function closeSkillModal() { document.getElementById("skillModal").classList.add("hidden"); }
+
+    async function submitSkillModal() {
+      let payload;
+      if (extState.skillModalMode === "create") {
+        payload = {
+          is_new: true,
+          enabled: true,
+          name: document.getElementById("skFldName").value.trim(),
+          description: document.getElementById("skFldDesc").value.trim(),
+          instructions: document.getElementById("skFldBody").value,
+        };
+      } else {
+        payload = {
+          is_new: false,
+          folder: extState.editingSkillFolder,
+          enabled: extState.editingSkillEnabled,
+          content: document.getElementById("skFldRaw").value,
+        };
+      }
+      const res = await window.pywebview.api.save_skill_item(payload);
+      if (res.ok) { closeSkillModal(); toast(res.message, "success"); await loadExtensions(); }
+      else toast(res.error || "保存失败", "error");
     }
 
     // ==================== 统计看板 ====================

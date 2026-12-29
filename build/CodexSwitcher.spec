@@ -25,6 +25,7 @@ extra_datas = [
 ]
 
 hidden_imports = [
+    "extensions_core",
     "local_proxy",
     "tray_win32",
     "webview",

@@ -67,6 +67,19 @@ from switcher_core import (
     save_profiles,
     stop_proxy_daemon,
 )
+from extensions_core import (
+    delete_mcp_server,
+    delete_skill,
+    import_mcp_from_json,
+    import_skill_from_path,
+    list_mcp_servers,
+    list_skills,
+    read_skill_content,
+    save_mcp_server,
+    save_skill,
+    toggle_mcp_server,
+    toggle_skill,
+)
 from tray_win32 import Win32TrayIcon, acquire_single_instance, focus_existing_window
 
 UI_HTML_PATH = APP_DIR / "ui" / "index.html"
@@ -494,6 +507,100 @@ class SwitcherApi:
     def get_usage_stats(self) -> dict[str, Any]:
         try:
             return collect_usage_stats(CODEX_DIR, days=7)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    # ==================== MCP 与 Skills 扩展管理 ====================
+
+    def get_extensions_overview(self) -> dict[str, Any]:
+        try:
+            return {
+                "ok": True,
+                "mcps": list_mcp_servers(CODEX_DIR),
+                "skills": list_skills(CODEX_DIR),
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def toggle_mcp(self, mcp_id: str, enabled: bool) -> dict[str, Any]:
+        try:
+            return toggle_mcp_server(mcp_id, bool(enabled), CODEX_DIR)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def save_mcp(self, payload: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return save_mcp_server(payload, CODEX_DIR)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def import_mcp_json(self, raw_json: str) -> dict[str, Any]:
+        try:
+            return import_mcp_from_json(raw_json, CODEX_DIR)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def delete_mcp(self, mcp_id: str) -> dict[str, Any]:
+        try:
+            return delete_mcp_server(mcp_id, CODEX_DIR)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def toggle_skill_state(self, folder: str, enabled: bool) -> dict[str, Any]:
+        try:
+            return toggle_skill(folder, bool(enabled), CODEX_DIR)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def get_skill_detail(self, folder: str, is_system: bool, enabled: bool) -> dict[str, Any]:
+        try:
+            return read_skill_content(folder, bool(is_system), bool(enabled), CODEX_DIR)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def save_skill_item(self, payload: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return save_skill(payload, CODEX_DIR)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def delete_skill_item(self, folder: str, enabled: bool) -> dict[str, Any]:
+        try:
+            return delete_skill(folder, bool(enabled), CODEX_DIR)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def pick_and_import_skill_dir(self) -> dict[str, Any]:
+        try:
+            win = webview.windows[0]
+            paths = win.create_file_dialog(webview.FOLDER_DIALOG, allow_multiple=False)
+            if not paths:
+                return {"ok": False, "cancelled": True}
+            return import_skill_from_path(Path(paths[0]), CODEX_DIR)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def pick_and_import_skill_file(self) -> dict[str, Any]:
+        try:
+            win = webview.windows[0]
+            paths = win.create_file_dialog(
+                webview.OPEN_DIALOG,
+                allow_multiple=False,
+                file_types=("Skill Markdown (*.md)", "所有文件 (*.*)"),
+            )
+            if not paths:
+                return {"ok": False, "cancelled": True}
+            return import_skill_from_path(Path(paths[0]), CODEX_DIR)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def open_path_in_explorer(self, target_path: str) -> dict[str, Any]:
+        try:
+            p = Path(target_path)
+            if not p.exists():
+                return {"ok": False, "error": "路径不存在"}
+            os.startfile(str(p))
+            return {"ok": True}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 

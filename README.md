@@ -17,8 +17,11 @@
   - 默认提供 **原生兼容模式**（`model_provider = "openai"` + `openai_base_url` + `auth.json`），100% 保留全部 `openai` 历史旧会话，自动启用原生 **WebSocket 长连接复用 + `prewarm` 后台预热 + `fast/priority` 高速通道**；亦支持 **独立 Provider 模式**。
   - 支持一键拉取中转站 `/v1/models`、输入关键字即时过滤、多选模型并自动生成 `model_catalog_json`；内置标准 OpenAI / OneAPI / NewAPI **中转余额查询**与四宫格协议/吞吐体检仪表盘。
   - 提供折叠式 **「高级参数」**（`model_context_window`、`model_auto_compact_token_limit`、`model_reasoning_summary`），严格无损修改 `~/.codex/config.toml`（写入前自动备份并 `tomllib` 校验），**绝不触碰用户原有的 `[mcp_servers.*]` 配置**。
+- **MCP 与 Skills 扩展管理**
+  - **MCP 服务管理**：无损读写 `~/.codex/config.toml` 的 `[mcp_servers.*]` 配置（含 `.env` / `.http_headers` 子表），支持一键启停（`enabled`）、表单增改（STDIO 命令 / HTTP 远程）、粘贴标准 `mcpServers` JSON 一键批量导入，并自动保护系统内置服务。
+  - **Skills 技能管理**：统一扫描 `~/.codex/skills`（含 `.system` 系统内置）与停用目录 `~/.codex/skills_disabled`，支持用户技能无损启停、在线新建/编辑 `SKILL.md`、一键导入本地技能目录或文件。
 - **近 7 日 Token 与缓存命中率 Bento 看板**
-  - 直接解析本地 `~/.codex/sessions/YYYY/MM/DD/*.jsonl` 会话记录，展示今日/近 7 日 Token 总量、缓存命中率、7 日趋势柱状图与各模型占比排行。
+  - 直接解析本地 `~/.codex/sessions/YYYY/MM/DD/*.jsonl` 会话记录，展示今日/近 7 日 Token 总量、缓存命中率、7 日 SVG 柱线趋势图（支持 Token/请求次数切换）以及「Token 构成分布」「分模型占比」双环形饼状图。
 - **一键打包备份 / 跨机迁移与自动检测更新**
   - 支持将全部配置、官方账号凭据打包导出为 `.zip`（或从 `.zip` 一键导入还原），换机零成本。
   - 启动后台静默检测 GitHub 最新版本（零 API 限流），支持一键下载最新 x64 安装包自动升级。

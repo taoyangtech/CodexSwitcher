@@ -63,7 +63,7 @@ def _resolve_data_dir() -> Path:
 
 
 # 应用版本号与仓库信息（单一数据源）
-APP_VERSION = "1.4.4"
+APP_VERSION = "1.5.0"
 GITHUB_REPO = "taoyangtech/CodexSwitcher"
 
 # 路径常量

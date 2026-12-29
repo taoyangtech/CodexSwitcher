@@ -397,6 +397,13 @@
     }
     .micro-tag.emerald { color: var(--emerald); }
     .micro-tag.amber { color: var(--amber); }
+    .micro-tag.crimson {
+      color: var(--crimson);
+      background: var(--crimson-soft);
+      padding: 0 5px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
 
     .row-quick-btn {
       opacity: 0;
@@ -1406,6 +1413,64 @@
     }
     .notes-box li::before { content: "· "; color: var(--emerald); font-weight: 700; }
 
+    /* 更多操作下拉菜单 + 偏好设置列表 */
+    .more-menu-wrap { position: relative; }
+    .more-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 148px;
+      padding: 5px;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      box-shadow: var(--shadow-float);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .more-item {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 120ms var(--ease);
+    }
+    .more-item:hover { background: var(--bg-hover); }
+    .more-item.danger { color: var(--crimson); }
+    .more-item.danger:hover { background: var(--crimson-soft); }
+
+    .settings-stack {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-title { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+    .setting-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
     /* Toast */
     .toast-stack { position: fixed; bottom: 18px; right: 20px; z-index: 999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
     .toast {
@@ -1476,6 +1541,13 @@
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
             <polyline points="7 10 12 15 17 10"></polyline>
             <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+        </button>
+
+        <button class="rail-btn" id="navSettings" onclick="setMainView('settings')" title="偏好设置" aria-label="偏好设置">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
         </button>
       </div>
@@ -1579,17 +1651,9 @@
         </div>
 
         <div class="switch-bar">
-          <div class="sw-item" id="glbProxyBtn" onclick="toggleGlobalSetting('global_force_priority_proxy')" title="中转站启用本地透明转发强制注入 Priority">
+          <div class="sw-item" id="glbProxyBtn" onclick="toggleGlobalSetting('global_force_priority_proxy')" title="全局中转 Priority 本地转发（关机前可在此一键关闭恢复直连）">
             <span class="sw-track"><span class="sw-thumb"></span></span>
             <span>Priority 转发</span>
-          </div>
-          <div class="sw-item" id="glbRestartBtn" onclick="toggleGlobalSetting('auto_restart_codex')" title="切号时先关闭 Codex 再写入并自动重启">
-            <span class="sw-track"><span class="sw-thumb"></span></span>
-            <span>自动重启</span>
-          </div>
-          <div class="sw-item" id="glbTrayBtn" onclick="toggleGlobalSetting('minimize_to_tray')" title="点右上角关闭时缩至系统托盘">
-            <span class="sw-track"><span class="sw-thumb"></span></span>
-            <span>缩至托盘</span>
           </div>
         </div>
       </header>
@@ -1618,12 +1682,31 @@
                 </div>
               </div>
               <div class="hero-actions">
+                <button class="btn btn-ghost official-only hidden" id="btnRefreshSingleQuota" onclick="refreshSingleQuota()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                  刷新额度
+                </button>
                 <button class="btn btn-ghost relay-only" id="btnProbe" onclick="probeCurrent()">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
                   测速体检
                 </button>
                 <button class="btn" onclick="saveCurrent()">保存</button>
                 <button class="btn btn-cta" id="btnApply" onclick="applyCurrent()">一键切换</button>
+                <div class="more-menu-wrap">
+                  <button class="btn btn-icon" id="btnMoreMenu" onclick="toggleMoreMenu(event)" title="更多操作" aria-label="更多操作">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1.2"></circle><circle cx="19" cy="12" r="1.2"></circle><circle cx="5" cy="12" r="1.2"></circle></svg>
+                  </button>
+                  <div class="more-dropdown hidden" id="moreDropdown">
+                    <button class="more-item relay-only" onclick="closeMoreMenu(); duplicateCurrent();">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                      复制此配置
+                    </button>
+                    <button class="more-item danger" onclick="closeMoreMenu(); deleteCurrent();">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path></svg>
+                      <span id="moreDeleteLabel">删除此配置</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -1658,7 +1741,7 @@
                 <div class="ring-info">
                   <div class="ring-top-row">
                     <span class="ring-label">7 天周窗口</span>
-                    <button class="btn btn-ghost btn-sm" id="btnRefreshSingleQuota" onclick="refreshSingleQuota()" style="height:24px; padding:0 8px;">刷新额度</button>
+                    <span class="card-sub" id="quotaFetchedAt">待刷新</span>
                   </div>
                   <div class="ring-meta tabular" id="q7dUsed">已用 —</div>
                   <div class="ring-reset" id="q7dReset">等待查询</div>
@@ -1697,10 +1780,6 @@
               <div class="surface-card field-stack">
                 <div class="card-hd" style="margin-bottom:2px;">
                   <div class="card-title" id="leftCardTitle">基础与连接</div>
-                  <div style="display:flex; gap:4px;">
-                    <button class="btn btn-ghost btn-sm relay-only" onclick="duplicateCurrent()">复制</button>
-                    <button class="btn btn-danger btn-sm" onclick="deleteCurrent()">删除</button>
-                  </div>
                 </div>
 
                 <div class="mode-grid hidden" id="modeCards">
@@ -1926,6 +2005,67 @@
               </div>
             </div>
           </div>
+
+          <!-- ==================== 视图 D：偏好设置 ==================== -->
+          <div id="viewSettings" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+            <div class="detail-hero">
+              <div>
+                <h1 class="hero-title">偏好设置</h1>
+                <div class="hero-sub">全局转发策略、切号行为、托盘与界面外观</div>
+              </div>
+            </div>
+
+            <div class="settings-stack">
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">全局 Priority 转发</div>
+                  <div class="setting-desc">开启后中转站走本机透明转发，确保 Codex 桌面端真正命中极速通道；关机前可在顶栏一键关闭恢复直连</div>
+                </div>
+                <div class="sw-item" id="setProxyBtn" onclick="toggleGlobalSetting('global_force_priority_proxy')">
+                  <span class="sw-track"><span class="sw-thumb"></span></span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">切号自动重启 Codex 桌面版</div>
+                  <div class="setting-desc">切换账号或中转站时自动「先安全关闭 Codex → 写入配置 → 自动重启」，避免旧进程退出覆盖凭据</div>
+                </div>
+                <div class="sw-item" id="setRestartBtn" onclick="toggleGlobalSetting('auto_restart_codex')">
+                  <span class="sw-track"><span class="sw-thumb"></span></span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">关闭窗口时缩至系统托盘</div>
+                  <div class="setting-desc">点右上角关闭按钮隐藏到右下角托盘，右键托盘图标可随时快捷切换账号或退出</div>
+                </div>
+                <div class="sw-item" id="setTrayBtn" onclick="toggleGlobalSetting('minimize_to_tray')">
+                  <span class="sw-track"><span class="sw-thumb"></span></span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">界面外观</div>
+                  <div class="setting-desc">切换暗夜石墨（Obsidian）或瓷白亮色（Porcelain）主题</div>
+                </div>
+                <div class="seg-control" style="width:176px;">
+                  <button type="button" class="seg-opt" id="setThemeDark" onclick="setThemeExplicit('dark')">暗夜</button>
+                  <button type="button" class="seg-opt" id="setThemeLight" onclick="setThemeExplicit('light')">亮色</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">软件版本与更新</div>
+                  <div class="setting-desc">当前版本 <span class="mono" id="setCurVersion">v1.4.2</span></div>
+                </div>
+                <button class="btn btn-sm" onclick="checkForUpdate(false)">检查更新</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </main>
@@ -2060,19 +2200,38 @@
       document.documentElement.setAttribute("data-theme", t);
       document.getElementById("icoSun").classList.toggle("hidden", t !== "dark");
       document.getElementById("icoMoon").classList.toggle("hidden", t !== "light");
+      const btnD = document.getElementById("setThemeDark");
+      const btnL = document.getElementById("setThemeLight");
+      if (btnD) btnD.classList.toggle("active", t === "dark");
+      if (btnL) btnL.classList.toggle("active", t === "light");
+    }
+
+    async function setThemeExplicit(t) {
+      state.settings.theme = t;
+      applyThemeDom(t);
+      try {
+        await waitApiReady();
+        await window.pywebview.api.update_settings({ theme: t });
+      } catch (e) {}
     }
 
     async function toggleTheme() {
       const next = state.settings.theme === "light" ? "dark" : "light";
-      state.settings.theme = next;
-      applyThemeDom(next);
-      try {
-        await waitApiReady();
-        await window.pywebview.api.update_settings({ theme: next });
-      } catch (e) {}
+      await setThemeExplicit(next);
     }
 
+    function toggleMoreMenu(ev) {
+      ev.stopPropagation();
+      document.getElementById("moreDropdown").classList.toggle("hidden");
+    }
+    function closeMoreMenu() {
+      const dd = document.getElementById("moreDropdown");
+      if (dd) dd.classList.add("hidden");
+    }
+    document.addEventListener("click", closeMoreMenu);
+
     function setMainView(view) {
+      closeMoreMenu();
       state.mainView = view;
       const shell = document.getElementById("appShell");
       shell.classList.toggle("no-list", view !== "workspace");
@@ -2080,10 +2239,12 @@
       document.getElementById("navWorkspace").classList.toggle("active", view === "workspace");
       document.getElementById("navAnalytics").classList.toggle("active", view === "analytics");
       document.getElementById("navBackup").classList.toggle("active", view === "backup");
+      document.getElementById("navSettings").classList.toggle("active", view === "settings");
 
       document.getElementById("viewWorkspace").classList.toggle("hidden", view !== "workspace");
       document.getElementById("viewAnalytics").classList.toggle("hidden", view !== "analytics");
       document.getElementById("viewBackup").classList.toggle("hidden", view !== "backup");
+      document.getElementById("viewSettings").classList.toggle("hidden", view !== "settings");
 
       if (view === "analytics") loadUsageStats();
     }
@@ -2122,9 +2283,18 @@
     }
 
     function renderGlobalBar() {
-      document.getElementById("glbProxyBtn").classList.toggle("on", Boolean(state.settings.global_force_priority_proxy));
-      document.getElementById("glbRestartBtn").classList.toggle("on", Boolean(state.settings.auto_restart_codex));
-      document.getElementById("glbTrayBtn").classList.toggle("on", Boolean(state.settings.minimize_to_tray));
+      const pOn = Boolean(state.settings.global_force_priority_proxy);
+      const rOn = Boolean(state.settings.auto_restart_codex);
+      const tOn = Boolean(state.settings.minimize_to_tray);
+      document.getElementById("glbProxyBtn").classList.toggle("on", pOn);
+      const sp = document.getElementById("setProxyBtn");
+      const sr = document.getElementById("setRestartBtn");
+      const st = document.getElementById("setTrayBtn");
+      if (sp) sp.classList.toggle("on", pOn);
+      if (sr) sr.classList.toggle("on", rOn);
+      if (st) st.classList.toggle("on", tOn);
+      const cv = document.getElementById("setCurVersion");
+      if (cv) cv.textContent = "v" + state.version;
     }
 
     async function toggleGlobalSetting(key) {
@@ -2228,7 +2398,7 @@
               <div class="p-name">${escapeHtml(p.name)}</div>
               <div class="p-sub-tags">
                 <span class="micro-tag">${escapeHtml(q.plan_type ? q.plan_type.toUpperCase() : (p.plan || "PLUS"))}</span>
-                ${q.limit_reached ? `<span class="micro-tag amber">已触顶</span>` : ""}
+                ${(q.limit_reached || (p5 != null && p5 <= 0)) ? `<span class="micro-tag crimson">已用尽</span>` : ""}
               </div>
             </div>
             ${isLive
@@ -2318,6 +2488,8 @@
       card.classList.remove("hidden");
       const q = p.last_quota || {};
       document.getElementById("quotaPlanBadge").textContent = (q.plan_type || p.plan || "PLUS").toUpperCase();
+      const ft = document.getElementById("quotaFetchedAt");
+      if (ft) ft.textContent = q.fetched_at ? `更新于 ${q.fetched_at}` : "未查询";
       if (q.ok) {
         errBox.classList.add("hidden");
         setRingGauge("q5h", q.primary);
@@ -2575,9 +2747,12 @@
       }
       document.getElementById("editorLiveBadge").classList.toggle("hidden", !isLive);
       document.getElementById("leftCardTitle").textContent = isOff ? "账号与调优" : "基础与连接";
+      const delLbl = document.getElementById("moreDeleteLabel");
+      if (delLbl) delLbl.textContent = isOff ? "删除此账号" : "删除中转站";
       document.getElementById("modeCards").classList.toggle("hidden", isOff);
       document.getElementById("probeCard").classList.toggle("hidden", isOff);
       document.querySelectorAll(".relay-only").forEach(el => el.classList.toggle("hidden", isOff));
+      document.querySelectorAll(".official-only").forEach(el => el.classList.toggle("hidden", !isOff));
 
       document.getElementById("fldName").value = p.name || "";
       document.getElementById("fldNotes").value = p.notes || "";
@@ -2833,8 +3008,9 @@
       const p = getSelectedProfile();
       if (!p || p.mode !== "official") return;
       const btn = document.getElementById("btnRefreshSingleQuota");
+      const oldHtml = btn.innerHTML;
       btn.disabled = true;
-      btn.textContent = "查询中...";
+      btn.innerHTML = `<span class="spinner"></span> 查询中...`;
       try {
         const res = await window.pywebview.api.refresh_single_quota(p.id);
         await refreshAll(true);
@@ -2842,7 +3018,7 @@
         else toast(res.error || "查询失败", "error");
       } finally {
         btn.disabled = false;
-        btn.textContent = "刷新额度";
+        btn.innerHTML = oldHtml;
       }
     }
 

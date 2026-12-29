@@ -63,7 +63,7 @@ def _resolve_data_dir() -> Path:
 
 
 # 应用版本号与仓库信息（单一数据源）
-APP_VERSION = "1.4.1"
+APP_VERSION = "1.4.2"
 GITHUB_REPO = "taoyangtech/CodexSwitcher"
 
 # 路径常量
@@ -1014,15 +1014,19 @@ def inspect_current_state(
     if state["service_tier"] not in ("fast", "priority"):
         state["warnings"].append(f"当前速度通道为 {state['service_tier'] or '默认'}，切换为 fast 可提速约 80%。")
 
-    # 官方账号低额度预警（5h 剩余 < 10% 或已触顶）
+    # 官方账号低额度预警（5h 剩余 < 10% 或已用尽）
     if profiles and state["active_profile_id"]:
         act_p = next((x for x in profiles if x.id == state["active_profile_id"]), None)
         if act_p and act_p.mode == "official" and isinstance(act_p.last_quota, dict) and act_p.last_quota.get("ok"):
             q = act_p.last_quota
             p5 = (q.get("primary") or {}).get("remaining_percent")
-            if q.get("limit_reached") or (p5 is not None and float(p5) < 10.0):
+            if q.get("limit_reached") or (p5 is not None and float(p5) <= 0):
                 state["warnings"].append(
-                    f"额度预警：当前官方账号 5h 仅剩 {p5}%，建议切换其他账号或中转站。"
+                    "额度提醒：当前官方账号 5 小时额度已用尽，建议切换其他账号或中转站。"
+                )
+            elif p5 is not None and float(p5) < 10.0:
+                state["warnings"].append(
+                    f"额度提醒：当前官方账号 5 小时额度仅剩 {p5}%，建议切换其他账号或中转站。"
                 )
 
     return state

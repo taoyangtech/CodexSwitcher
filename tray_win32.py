@@ -102,6 +102,8 @@ user32.GetWindowTextW.argtypes = [wt.HWND, wt.LPWSTR, ctypes.c_int]
 user32.GetWindowTextW.restype = ctypes.c_int
 user32.EnumWindows.argtypes = [ctypes.c_void_p, wt.LPARAM]
 user32.EnumWindows.restype = wt.BOOL
+user32.RegisterWindowMessageW.argtypes = [wt.LPCWSTR]
+user32.RegisterWindowMessageW.restype = wt.UINT
 
 kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wt.BOOL, wt.LPCWSTR]
 kernel32.CreateMutexW.restype = wt.HANDLE
@@ -283,6 +285,9 @@ class Win32TrayIcon:
                 for p in relays:
                     flags = MF_STRING | (MF_CHECKED if p.get("id") == active_id else 0)
                     label = str(p.get("name") or p.get("id"))
+                    bal = p.get("last_balance") or {}
+                    if bal.get("ok") and bal.get("label"):
+                        label += f"  ({bal['label']})"
                     user32.AppendMenuW(sub_menu, flags, cmd_id, label)
                     cmd_to_pid[cmd_id] = str(p.get("id"))
                     cmd_id += 1
@@ -323,8 +328,14 @@ class Win32TrayIcon:
     def _run_loop(self) -> None:
         hinst = kernel32.GetModuleHandleW(None)
         class_name = f"CodexSwitcherTrayWnd_{threading.get_ident()}"
+        wm_taskbar_created = user32.RegisterWindowMessageW("TaskbarCreated")
 
         def _wnd_proc(hwnd: int, msg: int, wparam: int, lparam: int) -> int:
+            if wm_taskbar_created and msg == wm_taskbar_created:
+                # Windows 资源管理器重启后自动重新注册托盘图标，防止图标凭空消失
+                if self._nid:
+                    shell32.Shell_NotifyIconW(NIM_ADD, ctypes.byref(self._nid))
+                return 0
             if msg == WM_TRAYICON:
                 ev = lparam & 0xFFFF
                 if ev in (WM_LBUTTONUP, WM_LBUTTONDBLCLK):

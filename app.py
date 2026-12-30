@@ -96,6 +96,7 @@ class SwitcherApi:
         self._login_proc: subprocess.Popen[str] | None = None
         self._force_exit: bool = False
         self._tray: Win32TrayIcon | None = None
+        self._persist_lock = threading.Lock()
 
         # 若全局开启了 Priority 转发且当前配置正指向本地转发端口，自动拉起保活
         if self.settings.global_force_priority_proxy:
@@ -108,7 +109,8 @@ class SwitcherApi:
         return None
 
     def _persist(self) -> None:
-        save_profiles(self.profiles, PROFILES_PATH, self.settings)
+        with self._persist_lock:
+            save_profiles(self.profiles, PROFILES_PATH, self.settings)
 
     def get_bootstrap(self) -> dict[str, Any]:
         self.settings = load_settings()

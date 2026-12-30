@@ -63,7 +63,7 @@ def _resolve_data_dir() -> Path:
 
 
 # 应用版本号与仓库信息（单一数据源）
-APP_VERSION = "1.6.1"
+APP_VERSION = "1.6.2"
 GITHUB_REPO = "taoyangtech/CodexSwitcher"
 
 # 路径常量
@@ -2090,7 +2090,7 @@ def check_for_updates(
 
 
 def download_installer_exe(setup_url: str, setup_name: str) -> Path:
-    """下载最新 Windows x64 安装包到用户临时目录，返回本地路径。"""
+    """下载最新 Windows x64 安装包到用户临时目录，自动兼容系统代理与直连回退。"""
     import tempfile
 
     dl_dir = Path(tempfile.gettempdir()) / "CodexSwitcherUpdate"
@@ -2098,16 +2098,33 @@ def download_installer_exe(setup_url: str, setup_name: str) -> Path:
     dst = dl_dir / setup_name
     tmp = dst.with_suffix(".exe.part")
 
-    req = urllib.request.Request(setup_url, headers={"User-Agent": f"CodexSwitcher/{APP_VERSION}"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        with open(tmp, "wb") as out:
-            while True:
-                chunk = resp.read(65536)
-                if not chunk:
-                    break
-                out.write(chunk)
-    tmp.replace(dst)
-    return dst
+    headers = {"User-Agent": f"CodexSwitcher/{APP_VERSION}"}
+    last_err: Exception | None = None
+    for use_proxy in (True, False):
+        try:
+            req = urllib.request.Request(setup_url, headers=headers)
+            opener = (
+                urllib.request.build_opener()
+                if use_proxy
+                else urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            )
+            with opener.open(req, timeout=60) as resp:
+                with open(tmp, "wb") as out:
+                    while True:
+                        chunk = resp.read(65536)
+                        if not chunk:
+                            break
+                        out.write(chunk)
+            tmp.replace(dst)
+            return dst
+        except Exception as exc:
+            last_err = exc
+            try:
+                if tmp.exists():
+                    tmp.unlink()
+            except Exception:
+                pass
+    raise RuntimeError(f"下载安装包失败：{last_err}")
 
 
 def restart_codex_desktop(app_id: str = "OpenAI.Codex_2p2nqsd0c76g0!App") -> tuple[bool, str]:

@@ -40,6 +40,7 @@ from switcher_core import (
     CODEX_DIR,
     DATA_DIR,
     DEFAULT_ENABLED_MODELS,
+    GITHUB_REPO,
     PROFILES_PATH,
     Profile,
     _dedupe_models,
@@ -115,6 +116,7 @@ class SwitcherApi:
         live = inspect_current_state(self.profiles, CODEX_DIR)
         return {
             "version": APP_VERSION,
+            "repo_url": f"https://github.com/{GITHUB_REPO}",
             "settings": asdict(self.settings),
             "profiles": [asdict(p) for p in self.profiles],
             "live": live,

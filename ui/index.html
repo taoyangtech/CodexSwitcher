@@ -1595,6 +1595,13 @@
     .setting-row:last-child { border-bottom: none; }
     .setting-title { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
     .setting-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .setting-link {
+      color: var(--text-secondary);
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 140ms var(--ease);
+    }
+    .setting-link:hover { color: var(--text-primary); text-decoration: underline; }
 
     /* ==================== MCP 与 Skills 扩展管理 ==================== */
     .ext-toolbar {
@@ -1823,6 +1830,12 @@
           </svg>
         </button>
 
+        <button class="rail-btn" onclick="openGithubRepo()" title="GitHub 开源仓库" aria-label="GitHub 开源仓库">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+          </svg>
+        </button>
+
         <button class="rail-btn danger" onclick="quitApp()" title="彻底退出程序" aria-label="彻底退出">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
@@ -1831,7 +1844,7 @@
           </svg>
         </button>
 
-        <button class="rail-ver" id="appVersionBadge" onclick="onClickVersionBadge()" title="点击检查更新">1.4</button>
+        <button class="rail-ver" id="appVersionBadge" onclick="onClickVersionBadge()" title="点击检查更新">1.6</button>
       </div>
     </nav>
 
@@ -2388,9 +2401,24 @@
               <div class="setting-row">
                 <div>
                   <div class="setting-title">软件版本与更新</div>
-                  <div class="setting-desc">当前版本 <span class="mono" id="setCurVersion">v1.4.2</span></div>
+                  <div class="setting-desc">当前版本 <span class="mono" id="setCurVersion">v1.6.1</span></div>
                 </div>
                 <button class="btn btn-sm" onclick="checkForUpdate(false)">检查更新</button>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">开源仓库</div>
+                  <div class="setting-desc">
+                    <a href="javascript:void(0)" class="setting-link mono" id="setRepoUrl" onclick="openGithubRepo()">https://github.com/taoyangtech/CodexSwitcher</a>
+                  </div>
+                </div>
+                <button class="btn btn-sm" onclick="openGithubRepo()">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+                  </svg>
+                  打开 GitHub
+                </button>
               </div>
             </div>
           </div>
@@ -2574,7 +2602,8 @@
 
   <script>
     let state = {
-      version: "1.6.0",
+      version: "1.6.1",
+      repoUrl: "https://github.com/taoyangtech/CodexSwitcher",
       settings: { global_force_priority_proxy: false, auto_restart_codex: false, minimize_to_tray: true, theme: "dark", auto_monitor_interval_min: 5 },
       profiles: [],
       live: {},
@@ -2713,6 +2742,7 @@
       await waitApiReady();
       const data = await window.pywebview.api.get_bootstrap();
       state.version = data.version || state.version;
+      state.repoUrl = data.repo_url || state.repoUrl;
       state.settings = Object.assign(state.settings, data.settings || {});
       state.profiles = data.profiles || [];
       state.live = data.live || {};
@@ -2750,6 +2780,8 @@
       if (st) st.classList.toggle("on", tOn);
       const cv = document.getElementById("setCurVersion");
       if (cv) cv.textContent = "v" + state.version;
+      const ru = document.getElementById("setRepoUrl");
+      if (ru) ru.textContent = state.repoUrl;
       const monMin = Number(state.settings.auto_monitor_interval_min ?? 5);
       document.querySelectorAll("#setMonitorSeg .seg-opt").forEach(btn => {
         btn.classList.toggle("active", Number(btn.dataset.min) === monMin);
@@ -4227,6 +4259,7 @@
       toast(res.message, res.ok ? "success" : "error");
     }
     async function openCodexDir() { await window.pywebview.api.open_codex_dir(); }
+    async function openGithubRepo() { await window.pywebview.api.open_url(state.repoUrl); }
     async function quitApp() { await window.pywebview.api.quit_app(); }
 
     // ==================== 自动更新 ====================

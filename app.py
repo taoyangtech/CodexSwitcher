@@ -103,6 +103,7 @@ class SwitcherApi:
         self._force_exit: bool = False
         self._tray: Win32TrayIcon | None = None
         self._persist_lock = threading.Lock()
+        self._apply_lock = threading.Lock()
 
         # 若全局开启了 Priority 转发且当前配置正指向本地转发端口，自动拉起保活
         if self.settings.global_force_priority_proxy:
@@ -237,13 +238,15 @@ class SwitcherApi:
             return {"ok": False, "error": str(exc)}
 
     def apply_profile(self, payload: dict[str, Any]) -> dict[str, Any]:
-        saved = self.save_profile(payload)
-        if not saved.get("ok"):
-            return saved
-        target = self._find(str(payload.get("id", "")))
-        if not target:
-            return {"ok": False, "error": "未找到目标配置"}
+        if not self._apply_lock.acquire(blocking=False):
+            return {"ok": False, "error": "正在切换配置中，请稍候片刻..."}
         try:
+            saved = self.save_profile(payload)
+            if not saved.get("ok"):
+                return saved
+            target = self._find(str(payload.get("id", "")))
+            if not target:
+                return {"ok": False, "error": "未找到目标配置"}
             res = apply_profile(
                 target,
                 self.profiles,
@@ -261,12 +264,16 @@ class SwitcherApi:
             }
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
+        finally:
+            self._apply_lock.release()
 
     def quick_apply(self, pid: str) -> dict[str, Any]:
-        target = self._find(pid)
-        if not target:
-            return {"ok": False, "error": "未找到目标配置"}
+        if not self._apply_lock.acquire(blocking=False):
+            return {"ok": False, "error": "正在切换配置中，请稍候片刻..."}
         try:
+            target = self._find(pid)
+            if not target:
+                return {"ok": False, "error": "未找到目标配置"}
             res = apply_profile(
                 target,
                 self.profiles,
@@ -284,6 +291,8 @@ class SwitcherApi:
             }
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
+        finally:
+            self._apply_lock.release()
 
     def add_relay(self) -> dict[str, Any]:
         new_id = f"relay_{int(time.time()) % 100000}"

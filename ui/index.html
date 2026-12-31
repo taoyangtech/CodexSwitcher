@@ -2418,7 +2418,7 @@
               <div class="setting-row">
                 <div>
                   <div class="setting-title">软件版本与更新</div>
-                  <div class="setting-desc">当前版本 <span class="mono" id="setCurVersion">v1.6.6</span></div>
+                  <div class="setting-desc">当前版本 <span class="mono" id="setCurVersion">v1.6.7</span></div>
                 </div>
                 <button class="btn btn-sm" onclick="checkForUpdate(false)">检查更新</button>
               </div>
@@ -2619,7 +2619,7 @@
 
   <script>
     let state = {
-      version: "1.6.6",
+      version: "1.6.7",
       repoUrl: "https://github.com/taoyangtech/CodexSwitcher",
       settings: { global_force_priority_proxy: false, auto_restart_codex: false, minimize_to_tray: true, theme: "dark", auto_monitor_interval_min: 5 },
       profiles: [],
@@ -2630,6 +2630,7 @@
       selectedId: null,
       advExpanded: false,
       probing: false,
+      applying: false,
       refreshingQuotas: false,
       monitoringNow: false,
       checkingUpdate: false,
@@ -4112,22 +4113,49 @@
       else toast(res.error || "保存失败", "error");
     }
 
+    function setApplyButtonsDisabled(disabled) {
+      const btn = document.getElementById("btnApply");
+      if (btn) {
+        btn.disabled = disabled;
+        if (disabled) btn.innerHTML = `<span class="spinner"></span> 切换中...`;
+      }
+      document.querySelectorAll(".row-quick-btn").forEach(b => { b.disabled = disabled; });
+    }
+
     async function applyCurrent() {
-      const payload = collectFormPayload();
-      const res = await window.pywebview.api.apply_profile(payload);
-      if (res.ok) {
-        toast(res.restarted ? "已切换并重启 Codex" : `已切换到「${payload.name}」`, "success");
-        await refreshAll(true);
-      } else toast(res.error || "切换失败", "error");
+      if (state.applying) { toast("正在切换配置中，请稍候...", "info"); return; }
+      state.applying = true;
+      setApplyButtonsDisabled(true);
+      try {
+        const payload = collectFormPayload();
+        const res = await window.pywebview.api.apply_profile(payload);
+        if (res.ok) {
+          toast(res.restarted ? "已切换并重启 Codex" : `已切换到「${payload.name}」`, "success");
+          await refreshAll(true);
+        } else toast(res.error || "切换失败", "error");
+      } finally {
+        state.applying = false;
+        setApplyButtonsDisabled(false);
+        renderEditor();
+      }
     }
 
     async function quickApply(id) {
-      state.selectedId = id;
-      const res = await window.pywebview.api.quick_apply(id);
-      if (res.ok) {
-        toast(res.restarted ? `已切到「${res.name}」并重启 Codex` : `已切到「${res.name}」`, "success");
-        await refreshAll(true);
-      } else toast(res.error || "切换失败", "error");
+      if (state.applying) { toast("正在切换配置中，请稍候...", "info"); return; }
+      state.applying = true;
+      setApplyButtonsDisabled(true);
+      try {
+        state.selectedId = id;
+        const res = await window.pywebview.api.quick_apply(id);
+        if (res.ok) {
+          toast(res.restarted ? `已切到「${res.name}」并重启 Codex` : `已切到「${res.name}」`, "success");
+          await refreshAll(true);
+        } else toast(res.error || "切换失败", "error");
+      } finally {
+        state.applying = false;
+        setApplyButtonsDisabled(false);
+        renderEditor();
+      }
     }
 
     async function fetchModelsForCurrent() {

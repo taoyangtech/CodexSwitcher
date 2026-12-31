@@ -63,7 +63,7 @@ def _resolve_data_dir() -> Path:
 
 
 # 应用版本号与仓库信息（单一数据源）
-APP_VERSION = "1.6.2"
+APP_VERSION = "1.6.3"
 GITHUB_REPO = "taoyangtech/CodexSwitcher"
 
 # 路径常量
@@ -1329,94 +1329,100 @@ def probe_relay(
         "error": "",
     }
 
-    emit("1/3 正在检测接口连通性与边缘节点...")
-    t0 = time.perf_counter()
-    try:
-        req = urllib.request.Request(f"{base}/models", headers=headers)
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            result["models_latency_ms"] = round((time.perf_counter() - t0) * 1000)
-            result["cf_ray"] = resp.headers.get("CF-RAY", "")
-            body = json.loads(resp.read().decode("utf-8", errors="replace"))
-            ids = [str(m.get("id", "")).strip() for m in body.get("data", []) if isinstance(m, dict) and m.get("id")]
-            result["models_list"] = _dedupe_models(ids)
-            result["models_count"] = len(result["models_list"])
-            result["models_ok"] = True
-    except Exception as exc:
-        result["error"] = f"/models 检测失败: {exc}"
+    emit("正在并发检测连通性、WebSocket 长连接与流式速率...")
 
-    emit("2/3 正在检测 WebSocket 长连接握手 (101)...")
-    host = parsed.hostname
-    port = parsed.port or (443 if parsed.scheme == "https" else 80)
-    ws_path = (parsed.path.rstrip("/") or "") + "/responses"
-    t_ws = time.perf_counter()
-    try:
-        # 自动尊重系统 HTTP 代理（如 127.0.0.1:2080），避免直连 Cloudflare TLS 握手偶发超时
-        proxies = urllib.request.getproxies()
-        proxy_raw = proxies.get(parsed.scheme) or proxies.get("https") or proxies.get("http")
-        raw_sock = None
-        if proxy_raw and parsed.scheme == "https" and host not in ("127.0.0.1", "localhost", "::1"):
-            if "://" not in proxy_raw:
-                proxy_raw = "http://" + proxy_raw
-            pp = urllib.parse.urlparse(proxy_raw)
-            if pp.scheme in ("http", "https") and pp.hostname:
-                try:
-                    ps = socket.create_connection((pp.hostname, pp.port or 8080), timeout=10)
-                    ps.settimeout(10)
-                    ps.sendall(
-                        f"CONNECT {host}:{port} HTTP/1.1\r\nHost: {host}:{port}\r\nProxy-Connection: Keep-Alive\r\n\r\n".encode("ascii")
-                    )
-                    phead = b""
-                    while b"\r\n\r\n" not in phead:
-                        ch = ps.recv(1024)
-                        if not ch:
-                            break
-                        phead += ch
-                    if b" 200 " in phead.split(b"\r\n", 1)[0]:
-                        raw_sock = ps
-                    else:
-                        ps.close()
-                except Exception:
-                    raw_sock = None
-
-        if raw_sock is None:
-            raw_sock = socket.create_connection((host, port), timeout=10)
-
+    def _probe_models() -> dict[str, Any]:
+        out: dict[str, Any] = {"models_ok": False, "models_latency_ms": None, "models_count": 0, "models_list": [], "cf_ray": "", "error": ""}
+        t0 = time.perf_counter()
         try:
-            if parsed.scheme == "https":
-                ctx = ssl.create_default_context()
-                sock = ctx.wrap_socket(raw_sock, server_hostname=host)
-            else:
-                sock = raw_sock
-            sock.settimeout(10)
-            ws_req = (
-                f"GET {ws_path} HTTP/1.1\r\n"
-                f"Host: {parsed.netloc}\r\n"
-                f"Authorization: Bearer {api_key.strip()}\r\n"
-                "User-Agent: codex-cli/0.180.0\r\n"
-                "Upgrade: websocket\r\n"
-                "Connection: Upgrade\r\n"
-                "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
-                "Sec-WebSocket-Version: 13\r\n"
-                "OpenAI-Beta: responses_websockets=2026-02-06\r\n\r\n"
-            )
-            sock.sendall(ws_req.encode("utf-8"))
-            resp_head = sock.recv(1024).decode("utf-8", errors="replace")
-            first_line = resp_head.splitlines()[0].strip() if resp_head else "EMPTY"
-            result["websocket_ms"] = round((time.perf_counter() - t_ws) * 1000)
-            result["websocket_status"] = first_line
-            result["websocket_ok"] = " 101 " in first_line
-            sock.close()
-        except Exception:
-            raw_sock.close()
-            raise
-    except Exception as exc:
-        result["websocket_status"] = f"失败: {exc}"
+            req = urllib.request.Request(f"{base}/models", headers=headers)
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                out["models_latency_ms"] = round((time.perf_counter() - t0) * 1000)
+                out["cf_ray"] = resp.headers.get("CF-RAY", "")
+                body = json.loads(resp.read().decode("utf-8", errors="replace"))
+                ids = [str(m.get("id", "")).strip() for m in body.get("data", []) if isinstance(m, dict) and m.get("id")]
+                out["models_list"] = _dedupe_models(ids)
+                out["models_count"] = len(out["models_list"])
+                out["models_ok"] = True
+        except Exception as exc:
+            out["error"] = f"/models 检测失败: {exc}"
+        return out
 
-    if test_stream_speed:
-        emit(f"3/3 正在实测 {model} 的 priority 通道与输出速度...")
+    def _probe_ws() -> dict[str, Any]:
+        out: dict[str, Any] = {"websocket_ok": False, "websocket_ms": None, "websocket_status": ""}
+        host = parsed.hostname
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        ws_path = (parsed.path.rstrip("/") or "") + "/responses"
+        t_ws = time.perf_counter()
+        try:
+            # 自动尊重系统 HTTP 代理（如 127.0.0.1:2080），避免直连 Cloudflare TLS 握手偶发超时
+            proxies = urllib.request.getproxies()
+            proxy_raw = proxies.get(parsed.scheme) or proxies.get("https") or proxies.get("http")
+            raw_sock = None
+            if proxy_raw and parsed.scheme == "https" and host not in ("127.0.0.1", "localhost", "::1"):
+                if "://" not in proxy_raw:
+                    proxy_raw = "http://" + proxy_raw
+                pp = urllib.parse.urlparse(proxy_raw)
+                if pp.scheme in ("http", "https") and pp.hostname:
+                    try:
+                        ps = socket.create_connection((pp.hostname, pp.port or 8080), timeout=5)
+                        ps.settimeout(5)
+                        ps.sendall(
+                            f"CONNECT {host}:{port} HTTP/1.1\r\nHost: {host}:{port}\r\nProxy-Connection: Keep-Alive\r\n\r\n".encode("ascii")
+                        )
+                        phead = b""
+                        while b"\r\n\r\n" not in phead:
+                            ch = ps.recv(1024)
+                            if not ch:
+                                break
+                            phead += ch
+                        if b" 200 " in phead.split(b"\r\n", 1)[0]:
+                            raw_sock = ps
+                        else:
+                            ps.close()
+                    except Exception:
+                        raw_sock = None
+
+            if raw_sock is None:
+                raw_sock = socket.create_connection((host, port), timeout=5)
+
+            try:
+                if parsed.scheme == "https":
+                    ctx = ssl.create_default_context()
+                    sock = ctx.wrap_socket(raw_sock, server_hostname=host)
+                else:
+                    sock = raw_sock
+                sock.settimeout(5)
+                ws_req = (
+                    f"GET {ws_path} HTTP/1.1\r\n"
+                    f"Host: {parsed.netloc}\r\n"
+                    f"Authorization: Bearer {api_key.strip()}\r\n"
+                    "User-Agent: codex-cli/0.180.0\r\n"
+                    "Upgrade: websocket\r\n"
+                    "Connection: Upgrade\r\n"
+                    "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+                    "Sec-WebSocket-Version: 13\r\n"
+                    "OpenAI-Beta: responses_websockets=2026-02-06\r\n\r\n"
+                )
+                sock.sendall(ws_req.encode("utf-8"))
+                resp_head = sock.recv(1024).decode("utf-8", errors="replace")
+                first_line = resp_head.splitlines()[0].strip() if resp_head else "EMPTY"
+                out["websocket_ms"] = round((time.perf_counter() - t_ws) * 1000)
+                out["websocket_status"] = first_line
+                out["websocket_ok"] = " 101 " in first_line
+                sock.close()
+            except Exception:
+                raw_sock.close()
+                raise
+        except Exception as exc:
+            out["websocket_status"] = f"失败: {exc}"
+        return out
+
+    def _probe_stream() -> dict[str, Any]:
+        out: dict[str, Any] = {"ttft_s": None, "priority_supported": None, "stream_tps": None, "error": ""}
         payload = {
             "model": model.strip() or "gpt-6.3-astra",
-            "input": "Count from 1 to 25 separated by spaces. Output numbers only.",
+            "input": "Count from 1 to 20 separated by spaces. Output numbers only.",
             "reasoning": {"effort": "low"},
             "service_tier": "priority",
             "stream": True,
@@ -1431,17 +1437,20 @@ def probe_relay(
         returned_tier: str | None = None
         usage: dict[str, Any] | None = None
         try:
-            with urllib.request.urlopen(req_s, timeout=30) as resp:
+            with urllib.request.urlopen(req_s, timeout=20) as resp:
                 for raw_line in resp:
                     now = time.perf_counter()
                     line = raw_line.decode("utf-8", errors="replace").strip()
-                    if not line.startswith("data: ") or line == "data: [DONE]":
+                    if line == "data: [DONE]":
+                        break
+                    if not line.startswith("data: "):
                         continue
                     try:
                         ev = json.loads(line[6:])
                     except Exception:
                         continue
-                    if "delta" in ev.get("type", "") and t_first_delta is None:
+                    ev_type = ev.get("type", "")
+                    if "delta" in ev_type and t_first_delta is None:
                         t_first_delta = now - ts0
                     r = ev.get("response")
                     if isinstance(r, dict):
@@ -1449,20 +1458,43 @@ def probe_relay(
                             returned_tier = r.get("service_tier")
                         if r.get("usage"):
                             usage = r.get("usage")
+                    # 收到终态事件立即跳出，避免中转站 keep-alive 拖住连接
+                    if ev_type in ("response.completed", "response.failed", "response.incomplete"):
+                        break
             total_s = time.perf_counter() - ts0
-            result["ttft_s"] = round(t_first_delta if t_first_delta is not None else total_s, 2)
-            result["priority_supported"] = returned_tier == "priority"
+            out["ttft_s"] = round(t_first_delta if t_first_delta is not None else total_s, 2)
+            out["priority_supported"] = returned_tier == "priority"
             out_tok = (usage or {}).get("output_tokens", 0)
             reas_tok = (usage or {}).get("output_tokens_details", {}).get("reasoning_tokens", 0)
             vis_tok = max(out_tok - reas_tok, out_tok)
             gen_s = (total_s - t_first_delta) if (t_first_delta and total_s > t_first_delta) else total_s
             if vis_tok > 0 and gen_s > 0:
-                result["stream_tps"] = round(vis_tok / gen_s, 1)
+                out["stream_tps"] = round(vis_tok / gen_s, 1)
         except urllib.error.HTTPError as exc:
             err_body = exc.read().decode("utf-8", errors="replace")[:180]
-            result["error"] = f"流式测速 HTTP {exc.code}: {err_body}"
+            out["error"] = f"流式测速 HTTP {exc.code}: {err_body}"
         except Exception as exc:
-            result["error"] = f"流式测速异常: {exc}"
+            out["error"] = f"流式测速异常: {exc}"
+        return out
+
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        f_models = pool.submit(_probe_models)
+        f_ws = pool.submit(_probe_ws)
+        f_stream = pool.submit(_probe_stream) if test_stream_speed else None
+
+        m_res = f_models.result()
+        ws_res = f_ws.result()
+        s_res = f_stream.result() if f_stream else {}
+
+    result.update({k: v for k, v in m_res.items() if k != "error"})
+    result.update(ws_res)
+    if s_res:
+        result.update({k: v for k, v in s_res.items() if k != "error"})
+    errs = [e for e in (m_res.get("error"), s_res.get("error") if s_res else "") if e]
+    if errs:
+        result["error"] = "；".join(errs)
 
     return result
 
@@ -1734,7 +1766,7 @@ def fetch_relay_balance(profile: Profile) -> dict[str, Any]:
 
     def get_json(url: str) -> dict[str, Any]:
         req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(req, timeout=8) as r:
+        with urllib.request.urlopen(req, timeout=5) as r:
             return json.loads(r.read().decode("utf-8", errors="replace"))
 
     sub = None

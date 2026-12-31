@@ -522,17 +522,23 @@ class SwitcherApi:
         if not target:
             return {"ok": False, "error": "未找到目标配置"}
         try:
-            probe_res = probe_relay(
-                base_url=target.base_url,
-                api_key=target.api_key,
-                model=target.model,
-                test_stream_speed=True,
-            )
+            from concurrent.futures import ThreadPoolExecutor
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                f_probe = pool.submit(
+                    probe_relay,
+                    base_url=target.base_url,
+                    api_key=target.api_key,
+                    model=target.model,
+                    test_stream_speed=True,
+                )
+                f_bal = pool.submit(fetch_relay_balance, target)
+                probe_res = f_probe.result()
+                f_bal.result()
+
             target.last_probe = probe_res
             if probe_res.get("models_list"):
                 target.available_models = _dedupe_models(probe_res["models_list"])
-            # 体检时顺带尝试查一次余额
-            fetch_relay_balance(target)
             self._persist()
             return {"ok": True, "probe": probe_res, "balance": target.last_balance}
         except Exception as exc:

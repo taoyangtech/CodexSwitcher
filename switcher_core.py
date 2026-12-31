@@ -63,7 +63,7 @@ def _resolve_data_dir() -> Path:
 
 
 # 应用版本号与仓库信息（单一数据源）
-APP_VERSION = "1.6.5"
+APP_VERSION = "1.6.6"
 GITHUB_REPO = "taoyangtech/CodexSwitcher"
 
 # 路径常量
@@ -1810,7 +1810,7 @@ def fetch_relay_balance(profile: Profile) -> dict[str, Any]:
 
     remaining = max(0.0, total_usd - used_usd)
     is_unlimited = total_usd >= 100000
-    label = f"已用 {used_usd:.2f}" if is_unlimited else f"${remaining:.2f}"
+    label = f"已用 {used_usd:.2f}" if is_unlimited else f"已用 {used_usd:.2f} / {total_usd:.2f}"
     res = {
         "ok": True,
         "supported": True,

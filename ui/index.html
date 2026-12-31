@@ -2418,7 +2418,7 @@
               <div class="setting-row">
                 <div>
                   <div class="setting-title">软件版本与更新</div>
-                  <div class="setting-desc">当前版本 <span class="mono" id="setCurVersion">v1.6.4</span></div>
+                  <div class="setting-desc">当前版本 <span class="mono" id="setCurVersion">v1.6.5</span></div>
                 </div>
                 <button class="btn btn-sm" onclick="checkForUpdate(false)">检查更新</button>
               </div>
@@ -2619,7 +2619,7 @@
 
   <script>
     let state = {
-      version: "1.6.4",
+      version: "1.6.5",
       repoUrl: "https://github.com/taoyangtech/CodexSwitcher",
       settings: { global_force_priority_proxy: false, auto_restart_codex: false, minimize_to_tray: true, theme: "dark", auto_monitor_interval_min: 5 },
       profiles: [],
@@ -3048,11 +3048,20 @@
       `;
     }
 
+    function formatRelayBalanceLabel(bal) {
+      if (!bal || !bal.ok) return "";
+      if (bal.unlimited) {
+        const used = Number(bal.used_usd || 0);
+        return `已用 ${used.toFixed(2)}`;
+      }
+      return bal.label || "";
+    }
+
     function renderRelayRow(p, activeId) {
       const isLive = p.id === activeId;
       const isSel = p.id === state.selectedId;
       const tps = p.last_probe && p.last_probe.stream_tps ? `${p.last_probe.stream_tps} t/s` : "";
-      const bal = p.last_balance && p.last_balance.ok && p.last_balance.label ? p.last_balance.label : "";
+      const bal = formatRelayBalanceLabel(p.last_balance);
       const cnt = (p.enabled_models || []).length || 1;
 
       return `
@@ -3373,8 +3382,9 @@
         : (p.base_url || "请填写 Base URL 与 API Key");
 
       const balBadge = document.getElementById("editorBalanceBadge");
-      if (!isOff && p.last_balance && p.last_balance.ok && p.last_balance.label) {
-        balBadge.textContent = `余额 ${p.last_balance.label}`;
+      const balLbl = formatRelayBalanceLabel(p.last_balance);
+      if (!isOff && balLbl) {
+        balBadge.textContent = p.last_balance.unlimited ? balLbl : `余额 ${balLbl}`;
         balBadge.classList.remove("hidden");
       } else {
         balBadge.classList.add("hidden");

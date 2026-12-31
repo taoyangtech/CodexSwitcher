@@ -46,6 +46,9 @@ TPM_NONOTIFY = 0x0080
 
 SW_SHOW = 5
 SW_RESTORE = 9
+WM_SETICON = 0x0080
+ICON_SMALL = 0
+ICON_BIG = 1
 ERROR_ALREADY_EXISTS = 183
 
 user32 = ctypes.windll.user32
@@ -70,6 +73,8 @@ user32.DestroyWindow.argtypes = [wt.HWND]
 user32.DestroyWindow.restype = wt.BOOL
 user32.PostMessageW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM]
 user32.PostMessageW.restype = wt.BOOL
+user32.SendMessageW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM]
+user32.SendMessageW.restype = LRESULT
 user32.PostQuitMessage.argtypes = [ctypes.c_int]
 user32.PostQuitMessage.restype = None
 user32.GetMessageW.argtypes = [ctypes.c_void_p, wt.HWND, wt.UINT, wt.UINT]
@@ -114,8 +119,14 @@ kernel32.GetModuleHandleW.restype = wt.HMODULE
 
 shell32.Shell_NotifyIconW.argtypes = [wt.DWORD, ctypes.c_void_p]
 shell32.Shell_NotifyIconW.restype = wt.BOOL
+try:
+    shell32.SetCurrentProcessExplicitAppUserModelID.argtypes = [wt.LPCWSTR]
+    shell32.SetCurrentProcessExplicitAppUserModelID.restype = ctypes.c_long
+except Exception:
+    pass
 
 _MUTEX_HANDLE = None
+_WINDOW_ICONS: list[int] = []
 
 
 class WNDCLASSEXW(ctypes.Structure):
@@ -151,6 +162,47 @@ class NOTIFYICONDATAW(ctypes.Structure):
         ("szInfoTitle", wt.WCHAR * 64),
         ("dwInfoFlags", wt.DWORD),
     ]
+
+
+def set_app_user_model_id(app_id: str = "taoyangtech.CodexSwitcher") -> None:
+    """设置独立 AppUserModelID，避免任务栏在源码运行时显示默认 Python 图标。"""
+    try:
+        shell32.SetCurrentProcessExplicitAppUserModelID(app_id)
+    except Exception:
+        pass
+
+
+def apply_window_icon(icon_path: Path, title_prefix: str = "Codex Switcher") -> bool:
+    """为运行中的主窗口设置左上角标题栏图标（16x16）与任务栏/Alt+Tab 图标（32x32）。"""
+    if not icon_path.exists():
+        return False
+    found_hwnd: list[int] = []
+    WNDENUMPROC = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+
+    def _enum_cb(hwnd: int, _lparam: int) -> bool:
+        length = user32.GetWindowTextLengthW(hwnd)
+        if length > 0:
+            buf = ctypes.create_unicode_buffer(length + 1)
+            user32.GetWindowTextW(hwnd, buf, length + 1)
+            if buf.value.startswith(title_prefix):
+                found_hwnd.append(hwnd)
+                return False
+        return True
+
+    user32.EnumWindows(WNDENUMPROC(_enum_cb), 0)
+    if not found_hwnd:
+        return False
+
+    hwnd = found_hwnd[0]
+    h_small = user32.LoadImageW(None, str(icon_path), IMAGE_ICON, 16, 16, LR_LOADFROMFILE)
+    h_big = user32.LoadImageW(None, str(icon_path), IMAGE_ICON, 32, 32, LR_LOADFROMFILE)
+    if h_small:
+        _WINDOW_ICONS.append(h_small)
+        user32.SendMessageW(hwnd, WM_SETICON, ICON_SMALL, h_small)
+    if h_big:
+        _WINDOW_ICONS.append(h_big)
+        user32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, h_big)
+    return bool(h_small or h_big)
 
 
 def focus_existing_window(title_prefix: str = "Codex Switcher") -> bool:

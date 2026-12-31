@@ -1,4 +1,4 @@
-# Codex Switcher
+# <img src="assets/icon.png" width="34" align="absmiddle" alt="Codex Switcher" /> Codex Switcher
 
 <p align="left">
   <a href="https://github.com/taoyangtech/CodexSwitcher/releases/latest">

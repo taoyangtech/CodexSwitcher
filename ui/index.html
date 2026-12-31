@@ -151,16 +151,16 @@
       z-index: 20;
     }
     .rail-brand {
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       border-radius: 10px;
-      background: var(--cta-bg);
-      color: var(--cta-text);
+      background: linear-gradient(180deg, #202532 0%, #12151d 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       display: flex;
       align-items: center;
       justify-content: center;
       margin-bottom: 12px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
       flex-shrink: 0;
     }
     .rail-group {
@@ -1770,8 +1770,11 @@
     <!-- ==================== Zone 1：极简图标导航轨 ==================== -->
     <nav class="rail" aria-label="主导航">
       <div class="rail-brand" title="Codex Switcher">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5.5 11.5C5.5 8.4 7.8 6.8 11 6.8H17.8" stroke="#ffffff" stroke-width="2.35"></path>
+          <path d="M14.6 3.7L18.2 6.8L14.6 9.9" stroke="#ffffff" stroke-width="2.35"></path>
+          <path d="M18.5 12.5C18.5 15.6 16.2 17.2 13 17.2H6.2" stroke="#10b981" stroke-width="2.35"></path>
+          <path d="M9.4 14.1L5.8 17.2L9.4 20.3" stroke="#10b981" stroke-width="2.35"></path>
         </svg>
       </div>
 
@@ -2415,7 +2418,7 @@
               <div class="setting-row">
                 <div>
                   <div class="setting-title">软件版本与更新</div>
-                  <div class="setting-desc">当前版本 <span class="mono" id="setCurVersion">v1.6.3</span></div>
+                  <div class="setting-desc">当前版本 <span class="mono" id="setCurVersion">v1.6.4</span></div>
                 </div>
                 <button class="btn btn-sm" onclick="checkForUpdate(false)">检查更新</button>
               </div>
@@ -2616,7 +2619,7 @@
 
   <script>
     let state = {
-      version: "1.6.3",
+      version: "1.6.4",
       repoUrl: "https://github.com/taoyangtech/CodexSwitcher",
       settings: { global_force_priority_proxy: false, auto_restart_codex: false, minimize_to_tray: true, theme: "dark", auto_monitor_interval_min: 5 },
       profiles: [],

@@ -81,7 +81,13 @@ from extensions_core import (
     toggle_mcp_server,
     toggle_skill,
 )
-from tray_win32 import Win32TrayIcon, acquire_single_instance, focus_existing_window
+from tray_win32 import (
+    Win32TrayIcon,
+    acquire_single_instance,
+    apply_window_icon,
+    focus_existing_window,
+    set_app_user_model_id,
+)
 
 UI_HTML_PATH = APP_DIR / "ui" / "index.html"
 ICON_PATH = APP_DIR / "assets" / "icon.ico"
@@ -767,6 +773,9 @@ class SwitcherApi:
 
 def main() -> None:
     try:
+        # 独立 AppUserModelID：防止源码运行时任务栏与标题栏回退为默认 Python 图标
+        set_app_user_model_id("taoyangtech.CodexSwitcher")
+
         # 单实例防多开：若已有运行中的窗口，直接置顶唤起并退出
         if not acquire_single_instance(title_prefix="Codex Switcher"):
             return
@@ -796,6 +805,25 @@ def main() -> None:
             return True
 
         window.events.closing += _on_closing
+
+        def _apply_native_icon() -> None:
+            # 双保险设置窗口左上角 16x16 图标与任务栏 32x32 图标（兼容源码运行与打包运行）
+            for delay in (0.05, 0.25, 0.8):
+                time.sleep(delay)
+                try:
+                    if ICON_PATH.exists():
+                        try:
+                            import System.Drawing  # type: ignore
+                            if getattr(window, "native", None) is not None:
+                                window.native.Icon = System.Drawing.Icon(str(ICON_PATH))
+                        except Exception:
+                            pass
+                        if apply_window_icon(ICON_PATH, "Codex Switcher"):
+                            break
+                except Exception:
+                    pass
+
+        window.events.shown += lambda: threading.Thread(target=_apply_native_icon, daemon=True).start()
 
         def _show_win() -> None:
             try:
